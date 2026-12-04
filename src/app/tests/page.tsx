@@ -3,7 +3,7 @@ import Link from "next/link";
 import { TestsTable } from "@/components/tests-table";
 import { Card, SectionTitle } from "@/components/ui/card";
 import { CLIENTS } from "@/data/clients";
-import { PLANTED } from "@/data/expected";
+import { evaluate, PLANTED } from "@/data/expected";
 import { REFERENCE } from "@/data/reference";
 import { SAVED } from "@/data/saved";
 
@@ -21,12 +21,40 @@ const CHECKS = [
 ];
 
 export default function TestsPage() {
+  const caught = (rows: { outcome: { pass: boolean } }[]) => rows.filter((r) => r.outcome.pass).length;
+  const keyCaught = CLIENTS.reduce(
+    (n, c) => n + caught(evaluate(c, REFERENCE[c.id])),
+    0,
+  );
+  const savedClients = CLIENTS.filter((c) => SAVED[c.id]);
+  const savedTotal = savedClients.reduce((n, c) => n + PLANTED.filter((p) => p.clientId === c.id).length, 0);
+  const savedCaught = savedClients.reduce(
+    (n, c) => n + caught(evaluate(c, SAVED[c.id].extraction)),
+    0,
+  );
+
   return (
     <main className="mx-auto max-w-[1120px] px-4 pt-6 pb-16 sm:px-6">
       <Link href="/" className="text-small text-accent hover:underline">
         Back to the tool
       </Link>
       <h1 className="mt-2 text-display font-semibold tracking-[-0.01em]">How this is tested</h1>
+      <p className="mt-2 max-w-[760px] text-body text-text">
+        <span className="font-semibold tabular-nums">
+          {keyCaught} of {PLANTED.length}
+        </span>{" "}
+        planted traps caught by the counting code, given a correct reading.{" "}
+        {savedTotal > 0 ? (
+          <>
+            <span className="font-semibold tabular-nums">
+              {savedCaught} of {savedTotal}
+            </span>{" "}
+            caught by the AI&apos;s own reading on its last saved run.
+          </>
+        ) : (
+          "The AI's own reading has not been run on this copy yet."
+        )}
+      </p>
       <div className="mt-2 grid max-w-[760px] gap-2 text-body text-text-secondary">
         <p>
           The sample data is not random. Each of the three clients has situations planted in it that a quick reading gets
