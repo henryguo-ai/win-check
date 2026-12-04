@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { analyze, type Overrides } from "@/lib/analysis";
 import { checkExtraction, enforcePlan } from "@/lib/checks";
 import { planAsText } from "@/lib/plan-text";
-import type { Client, ClientFact, Extraction, Override, Plan, RunMeta, SourceRef } from "@/lib/types";
+import type { Client, ClientFact, Extraction, Override, Plan, PlanItem, RunMeta, SourceRef } from "@/lib/types";
 import { adSentence, FACT_GROUP_TITLE, int, money, readingOrder, summarySentence } from "@/lib/words";
 import { cn } from "@/lib/cn";
 import { ChecksList } from "./checks-list";
@@ -30,7 +30,13 @@ type Status = { step: "idle" } | { step: "reading" } | { step: "drafting" } | { 
 const NOTE_ID = "added-note";
 const NOTE_MAX = 1500;
 const FACT_ORDER: ClientFact["kind"][] = ["constraint", "context_event", "request", "belief"];
-const KICKER = "text-label font-medium text-text-muted";
+
+/** The three things the tool does, shown once at the top so a first-time reader knows what they are looking at. */
+const STEPS = [
+  { title: "Reads last round", text: "The ad results, the briefs and the client call notes." },
+  { title: "Checks every win", text: "Enough purchases? A fair comparison? Still allowed by the client?" },
+  { title: "Plans the next round", text: "What to make, with the reason for each line." },
+];
 
 async function post<T>(url: string, body: unknown): Promise<T> {
   const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -177,7 +183,25 @@ export function Workbench({
     return facts.filter((f) => ids.has(f.id));
   }, [results, facts]);
 
-  const asks = plan ? plan.items.filter((item) => !item.hypothesisId || !tests.some((t) => t.h.id === item.hypothesisId)) : [];
+  // The page is the plan: one line per step, biggest first. Tests the plan has no step for go last.
+  const lines = useMemo(() => {
+    type Test = (typeof tests)[number];
+    const out: ({ kind: "test"; h: Test["h"]; r: Test["r"]; item: PlanItem | null } | { kind: "ask"; item: PlanItem })[] = [];
+    const covered = new Set<string>();
+    for (const item of [...(plan?.items ?? [])].sort((x, y) => y.slots - x.slots)) {
+      const test = item.hypothesisId ? tests.find((t) => t.h.id === item.hypothesisId) : undefined;
+      if (test) {
+        out.push({ kind: "test", h: test.h, r: test.r, item });
+        covered.add(test.h.id);
+      } else {
+        out.push({ kind: "ask", item });
+      }
+    }
+    for (const test of tests) if (!covered.has(test.h.id)) out.push({ kind: "test", h: test.h, r: test.r, item: null });
+    return out;
+  }, [plan, tests]);
+  const briefs = client.docs.filter((d) => d.kind === "brief").length;
+  const notes = client.docs.length - briefs;
   const rules = facts.filter((f) => f.kind === "constraint");
   const used = plan ? plan.items.reduce((s, i) => s + i.slots, 0) : 0;
   const allChecks = [...readingChecks, ...(enforced?.checks ?? [])];
@@ -186,18 +210,40 @@ export function Workbench({
   const alarm = failed.length > 0 && !stale;
 
   return (
-    <div className="mx-auto max-w-[1120px] px-4 pt-6 pb-16 sm:px-6">
-      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-        <div>
+    <div className="mx-auto max-w-[960px] px-4 pt-6 pb-16 sm:px-6">
+      <header>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <h1 className="text-display font-semibold tracking-[-0.01em]">Next Round</h1>
-          <p className="text-body text-text-secondary">What the last round of ads proved, and what to make next.</p>
+          <span className="rounded-full bg-surface-muted px-2.5 py-1 text-label font-medium text-text-secondary">
+            Sample data. The brands, people and numbers are made up.
+          </span>
         </div>
-        <span className="rounded-full bg-surface-muted px-2.5 py-1 text-label font-medium text-text-secondary">
-          Sample data. The brands, people and numbers are made up.
-        </span>
+        <p className="mt-1 text-body text-text-secondary">
+          Tells a creative strategist which of last round&apos;s ad wins are real, then drafts the next round from them.
+        </p>
       </header>
 
-      <div role="tablist" aria-label="Client" className="mt-5 flex flex-wrap gap-1 rounded-lg bg-surface-muted p-1">
+      <ol aria-label="What this tool does" className="mt-4 grid gap-2 sm:grid-cols-3">
+        {STEPS.map((step, i) => (
+          <li key={step.title} className="flex gap-3 rounded-lg border border-border bg-surface p-3">
+            <span
+              aria-hidden="true"
+              className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-label font-semibold text-accent-hover"
+            >
+              {i + 1}
+            </span>
+            <span>
+              <span className="block text-body font-semibold text-text">{step.title}</span>
+              <span className="block text-small text-text-secondary">{step.text}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+
+      <p id="clients-label" className="mt-6 text-label font-medium text-text-muted">
+        Try it on a sample client
+      </p>
+      <div role="tablist" aria-labelledby="clients-label" className="mt-1.5 flex flex-wrap gap-1 rounded-lg bg-surface-muted p-1">
         {clients.map((c) => {
           const active = c.id === clientId;
           return (
@@ -220,8 +266,10 @@ export function Workbench({
       </div>
 
       <p className="mt-3 text-small text-text-secondary">
-        {base.round.label}, {shortDate(base.round.start)} to {shortDate(base.round.end)} · {int(base.ads.length)} ads ·{" "}
-        {money(totals.spend)} spent · {int(totals.purchases)} purchases · Target: {money(base.targetCpa)} per purchase
+        <span className="font-medium text-text">{base.name}</span> ({base.category}). {base.round.label} was {int(base.ads.length)}{" "}
+        ads, {money(totals.spend)} spent, {int(totals.purchases)} purchases. The client&apos;s target is {money(base.targetCpa)} per
+        purchase. Read for this page: {briefs} {briefs === 1 ? "brief" : "briefs"} and {notes} call{" "}
+        {notes === 1 ? "note" : "notes"}.
       </p>
 
       {alarm && (
@@ -232,39 +280,23 @@ export function Workbench({
         </p>
       )}
 
-      <section aria-label="Summary" className="mt-3 rounded-lg border border-border bg-surface">
-        <div className="p-5">
-          <h2 className={KICKER}>What {base.round.label} proved</h2>
-          <p className="mt-1 text-lead font-medium text-text">{summarySentence(base.round.label, results)}</p>
-          {backdrop.map((f) => (
-            <p key={f.id} className="mt-2 flex items-start gap-1.5 text-body text-text-secondary">
-              <TriangleAlert size={15} className="mt-1 shrink-0 text-caution" aria-hidden="true" />
-              <span>
-                <span className="font-medium text-text">Keep in mind when you read the numbers:</span> {f.summary}{" "}
-                <button type="button" onClick={() => openSource(f.source)} className="text-small text-accent hover:underline">
-                  Source
-                </button>
-              </span>
-            </p>
-          ))}
-        </div>
-        <div className="border-t border-border p-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className={KICKER}>What to make next</h2>
-            {plan && (
+      <section aria-labelledby="plan-title" className="mt-6">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <div className="min-w-[260px] flex-1">
+            <h2 id="plan-title" className="text-lead font-semibold text-text">
+              {plan ? "What to make next round" : `What ${base.round.label} proved`}
+            </h2>
+            <p className="text-body text-text-secondary">{summarySentence(base.round.label, results)}</p>
+          </div>
+          {plan && (
+            <div className="flex shrink-0 items-center gap-3">
               <p className="text-small text-text-secondary">
                 <span className="font-medium text-text tabular-nums">
                   {used} of {client.nextRoundSlots}
                 </span>{" "}
                 ads planned
               </p>
-            )}
-          </div>
-          {plan ? (
-            <>
-              <p className="mt-1 text-lead font-medium text-text">{plan.headline}</p>
               <Button
-                className="mt-3"
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(planAsText(client, plan));
@@ -278,98 +310,100 @@ export function Workbench({
                 {copied ? <CheckIcon size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
                 {copied ? "Copied" : "Copy the plan"}
               </Button>
-            </>
-          ) : (
-            <p className="mt-1 text-body text-text-secondary">
-              {busy ? "The AI is drafting the plan from the results below." : "No plan has been drafted for this reading yet."}
-            </p>
+            </div>
           )}
         </div>
-      </section>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-1" aria-live="polite">
-        <p className="text-small text-text-secondary">
-          {busy ? (
-            <span className="inline-flex items-center gap-1.5 text-text">
-              <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />
-              {status.step === "reading"
-                ? `The AI is reading ${client.docs.length} documents. This takes up to a minute.`
-                : "The counting is done. The AI is drafting the plan."}
+        {backdrop.map((f) => (
+          <p key={f.id} className="mt-2 flex items-start gap-1.5 text-body text-text-secondary">
+            <TriangleAlert size={15} className="mt-1 shrink-0 text-caution" aria-hidden="true" />
+            <span>
+              <span className="font-medium text-text">Keep in mind when you read the numbers:</span> {f.summary}{" "}
+              <button type="button" onClick={() => openSource(f.source)} className="text-small text-accent hover:underline">
+                Source
+              </button>
             </span>
-          ) : byHand ? (
-            <>
-              <strong className="font-semibold text-text">This is a hand-written example</strong> of what the AI produces. The
-              counting is real.
-              {canRun ? " Run the AI to have it read the documents itself." : live ? " AI runs are off on this copy (no API key)." : ""}
-            </>
-          ) : (
-            <>
-              Read and drafted by AI ({run.meta.model}){run.meta.ranAt ? ` on ${shortDate(run.meta.ranAt.slice(0, 10))}` : ""}
-              {run.meta.source === "saved" ? ", saved so the page opens without a wait." : "."}
-              {run.note ? " Includes the note you added." : ""}
-            </>
-          )}
-        </p>
-        {canRun && (
-          <div className="flex flex-wrap gap-2">
-            {!noteOpen && (
-              <Button size="sm" variant="ghost" onClick={() => setNoteOpen(true)} disabled={busy}>
-                <Plus size={14} aria-hidden="true" />
-                Add a call note
-              </Button>
+          </p>
+        ))}
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2" aria-live="polite">
+          <p className="text-small text-text-secondary">
+            {busy ? (
+              <span className="inline-flex items-center gap-1.5 text-text">
+                <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />
+                {status.step === "reading"
+                  ? `The AI is reading ${client.docs.length} documents. This takes up to a minute.`
+                  : "The counting is done. The AI is drafting the plan."}
+              </span>
+            ) : byHand ? (
+              <>
+                <strong className="font-semibold text-text">This is a hand-written example</strong> of what the AI produces. The
+                counting is real.
+                {canRun ? " Run the AI to have it read the documents itself." : live ? " AI runs are off on this copy (no API key)." : ""}
+              </>
+            ) : (
+              <>
+                Read and drafted by AI ({run.meta.model}){run.meta.ranAt ? ` on ${shortDate(run.meta.ranAt.slice(0, 10))}` : ""}
+                {run.meta.source === "saved" ? ", saved so the page opens without a wait." : "."}
+                {run.note ? " Includes the note you added." : ""}
+              </>
             )}
-            <Button variant="primary" size="sm" onClick={() => readAndDraft(null)} disabled={busy}>
-              {byHand ? <Play size={14} aria-hidden="true" /> : <RotateCw size={14} aria-hidden="true" />}
-              {byHand ? "Run the AI" : "Run the AI again"}
-            </Button>
-          </div>
+          </p>
+          {canRun && (
+            <div className="flex flex-wrap gap-2">
+              {!noteOpen && (
+                <Button size="sm" variant="ghost" onClick={() => setNoteOpen(true)} disabled={busy}>
+                  <Plus size={14} aria-hidden="true" />
+                  Add a call note
+                </Button>
+              )}
+              <Button variant="primary" size="sm" onClick={() => readAndDraft(null)} disabled={busy}>
+                {byHand ? <Play size={14} aria-hidden="true" /> : <RotateCw size={14} aria-hidden="true" />}
+                {byHand ? "Run the AI" : "Run the AI again"}
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {noteOpen && (
+          <form
+            className="mt-2 rounded-lg border border-border bg-surface p-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const text = noteDraft.trim();
+              if (!text) return;
+              setNoteOpen(false);
+              readAndDraft({ date: new Date().toISOString().slice(0, 10), text });
+            }}
+          >
+            <label htmlFor="note" className="text-small font-medium">
+              Type something the client said. The AI reads it with the other documents and the page updates.
+            </label>
+            <textarea
+              id="note"
+              value={noteDraft}
+              onChange={(e) => setNoteDraft(e.target.value)}
+              maxLength={NOTE_MAX}
+              rows={3}
+              placeholder="e.g. Legal cleared the claims language yesterday. We can use it again from January."
+              className="mt-1 w-full rounded-md border border-border-strong bg-surface p-2 text-body placeholder:text-text-muted"
+            />
+            <div className="mt-2 flex gap-2">
+              <Button type="submit" variant="primary" size="sm" disabled={!noteDraft.trim() || busy}>
+                Add it and run the AI
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setNoteOpen(false)}>
+                Cancel
+              </Button>
+            </div>
+          </form>
         )}
-      </div>
 
-      {noteOpen && (
-        <form
-          className="mt-2 rounded-lg border border-border bg-surface p-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const text = noteDraft.trim();
-            if (!text) return;
-            setNoteOpen(false);
-            readAndDraft({ date: new Date().toISOString().slice(0, 10), text });
-          }}
-        >
-          <label htmlFor="note" className="text-small font-medium">
-            Type something the client said. The AI reads it with the other documents and the page updates.
-          </label>
-          <textarea
-            id="note"
-            value={noteDraft}
-            onChange={(e) => setNoteDraft(e.target.value)}
-            maxLength={NOTE_MAX}
-            rows={3}
-            placeholder="e.g. Legal cleared the claims language yesterday. We can use it again from January."
-            className="mt-1 w-full rounded-md border border-border-strong bg-surface p-2 text-body placeholder:text-text-muted"
-          />
-          <div className="mt-2 flex gap-2">
-            <Button type="submit" variant="primary" size="sm" disabled={!noteDraft.trim() || busy}>
-              Add it and run the AI
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setNoteOpen(false)}>
-              Cancel
-            </Button>
-          </div>
-        </form>
-      )}
-
-      {status.step === "error" && (
-        <p role="alert" className="mt-2 rounded-lg border border-critical bg-critical-soft px-4 py-2.5 text-small text-critical">
-          {status.message} What is on the page is the last reading that finished.
-        </p>
-      )}
-
-      <section aria-labelledby="tests-title" className="mt-8">
-        <h2 id="tests-title" className="text-title font-semibold text-text">
-          Test by test
-        </h2>
+        {status.step === "error" && (
+          <p role="alert" className="mt-2 rounded-lg border border-critical bg-critical-soft px-4 py-2.5 text-small text-critical">
+            {status.message} What is on the page is the last reading that finished.
+          </p>
+        )}
 
         {stale && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-caution bg-caution-soft px-4 py-2.5 text-small text-text">
@@ -387,40 +421,33 @@ export function Workbench({
           </div>
         )}
 
-        <div className="mt-3 grid gap-3">
-          {tests.map(({ h, r }) => (
-            <TestRow
-              key={h.id}
-              client={client}
-              hypothesis={h}
-              result={r}
-              facts={facts}
-              items={plan ? plan.items.filter((item) => item.hypothesisId === h.id) : []}
-              outdated={outdated.has(h.id)}
-              onOpen={openSource}
-              onOverride={(o) => setOverride(h.id, o)}
-            />
-          ))}
-          {tests.length === 0 && (
-            <p className="rounded-lg border border-border bg-surface p-4 text-body text-text-secondary">
-              The reading found no tests in the briefs for this round.
-            </p>
-          )}
-        </div>
-      </section>
+        {lines.length > 0 ? (
+          <ul className="mt-3 divide-y divide-border rounded-lg border border-border bg-surface">
+            {lines.map((line, i) =>
+              line.kind === "test" ? (
+                <TestRow
+                  key={`${line.h.id}-${i}`}
+                  client={client}
+                  hypothesis={line.h}
+                  result={line.r}
+                  facts={facts}
+                  item={line.item}
+                  outdated={outdated.has(line.h.id)}
+                  onOpen={openSource}
+                  onOverride={(o) => setOverride(line.h.id, o)}
+                />
+              ) : (
+                <AskRow key={`ask-${i}`} client={client} item={line.item} facts={facts} otherAds={otherAds} onOpen={openSource} />
+              ),
+            )}
+          </ul>
+        ) : (
+          <p className="mt-3 rounded-lg border border-border bg-surface p-4 text-body text-text-secondary">
+            The reading found no tests in the briefs for this round.
+          </p>
+        )}
 
-      {asks.length > 0 && (
-        <section aria-labelledby="asks-title" className="mt-8">
-          <h2 id="asks-title" className="text-title font-semibold text-text">
-            Also in the plan, because the client asked
-          </h2>
-          <div className="mt-3 grid gap-3">
-            {asks.map((item, i) => (
-              <AskRow key={i} client={client} item={item} facts={facts} otherAds={otherAds} onOpen={openSource} />
-            ))}
-          </div>
-        </section>
-      )}
+      </section>
 
       {(rules.length > 0 || (plan && plan.openQuestions.length > 0)) && (
         <div className="mt-8 grid gap-6 lg:grid-cols-2">

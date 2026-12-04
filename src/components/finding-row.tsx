@@ -27,7 +27,6 @@ import type {
 import {
   ACTION_LABEL,
   adSentence,
-  adsCount,
   cap,
   chanceSentence,
   FACT_KIND_LABEL,
@@ -70,111 +69,73 @@ export function ReadingChip({ read }: { read: Reading }) {
 const SUBHEAD = "text-label font-medium text-text-muted";
 
 /**
- * One line of the page. The left half says what happened, the right half says
- * what to do about it next round. Everything else stays shut until asked for.
+ * One line of the plan. The number of ads, what to make, how solid the reason
+ * is, and the reason in a sentence. Everything else stays shut until asked for.
  */
-function SplitRow({
+function PlanRow({
   id,
-  head,
-  next,
+  slots,
+  title,
+  chip,
+  reason,
+  notes,
   openLabel,
   closeLabel,
-  evidence,
-  nextDetail,
+  children,
 }: {
   id?: string;
-  head: ReactNode;
-  next: ReactNode;
+  /** Null when no step has been drafted for this line yet. */
+  slots: number | null;
+  title: string;
+  chip: ReactNode;
+  reason: ReactNode;
+  notes?: ReactNode;
   openLabel: string;
   closeLabel: string;
-  evidence: ReactNode;
-  nextDetail: ReactNode;
+  children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const panel = useId();
   return (
-    <article id={id} className="grid scroll-mt-4 overflow-hidden rounded-lg border border-border bg-surface lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="min-w-0 p-4">
-        {head}
+    <li id={id} className="flex scroll-mt-4 gap-4 p-4">
+      <p className={cn("w-12 shrink-0 text-center", slots ? "text-text" : "text-text-muted")}>
+        <span className="block text-display font-semibold tabular-nums">{slots === null ? "–" : slots}</span>
+        <span className="block text-label">{slots === 1 ? "ad" : "ads"}</span>
+      </p>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+          <h3 className="text-title font-semibold text-text">{title}</h3>
+          {chip}
+        </div>
+        <p className="mt-1 text-body text-text-secondary">{reason}</p>
+        {notes}
         <button
           type="button"
           aria-expanded={open}
           aria-controls={panel}
           onClick={() => setOpen((v) => !v)}
-          className="mt-2 inline-flex h-8 items-center gap-1 rounded-md text-small font-medium text-accent hover:underline"
+          className="mt-1.5 inline-flex h-8 items-center gap-1 rounded-md text-small font-medium text-accent hover:underline"
         >
           <ChevronDown size={15} aria-hidden="true" className={cn("transition-transform", open && "rotate-180")} />
           {open ? closeLabel : openLabel}
         </button>
         {open && (
           <div id={panel} className="mt-2 grid gap-4 border-t border-border pt-4">
-            {evidence}
+            {children}
           </div>
         )}
       </div>
-      <div className="min-w-0 border-t border-border bg-surface-muted p-4 lg:border-t-0 lg:border-l">
-        {next}
-        {open && nextDetail}
-      </div>
-    </article>
+    </li>
   );
 }
 
-function NextStep({ items, showAction, outdated = false }: { items: PlanItem[]; showAction: boolean; outdated?: boolean }) {
-  if (outdated) {
-    return (
-      <>
-        <p className="text-label text-text-muted">
-          Next round<span className="font-medium text-text-secondary"> · Needs a redraft</span>
-        </p>
-        <p className="mt-1 text-body font-semibold text-text">This step was written before your call.</p>
-        {items.map((item, i) => (
-          <p key={i} className="mt-1 text-small text-text-secondary">
-            It said: {item.title} ({adsCount(item.slots)}).
-          </p>
-        ))}
-      </>
-    );
-  }
-  if (items.length === 0) {
-    return (
-      <>
-        <p className="text-label text-text-muted">Next round</p>
-        <p className="mt-1 text-body text-text-secondary">No plan drafted for this yet.</p>
-      </>
-    );
-  }
+/** The step as the plan wrote it out: what to make, and the plan's own reasoning. */
+function StepDetail({ item, allowed }: { item: PlanItem | null; allowed?: HypothesisResult["allowedActions"] }) {
+  if (!item && !allowed?.length) return null;
   return (
-    <div className="grid gap-3">
-      {items.map((item, i) => (
-        <div key={i}>
-          <p className="flex items-baseline justify-between gap-2 text-label">
-            <span className="text-text-muted">
-              Next round
-              {showAction && <span className="font-medium text-text-secondary"> · {ACTION_LABEL[item.action]}</span>}
-            </span>
-            <span className="text-small font-medium whitespace-nowrap text-text tabular-nums">{adsCount(item.slots)}</span>
-          </p>
-          <p className="mt-1 text-body font-semibold text-text">{item.title}</p>
-          {item.changedFrom && (
-            <p className="mt-1.5 flex items-start gap-1 text-small text-caution">
-              <ShieldCheck size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-              The draft said &quot;{ACTION_LABEL[item.changedFrom].toLowerCase()}&quot;. The evidence doesn&apos;t allow that, so
-              the checks changed it.
-            </p>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function NextDetail({ items, allowed }: { items: PlanItem[]; allowed?: HypothesisResult["allowedActions"] }) {
-  if (items.length === 0 && !allowed?.length) return null;
-  return (
-    <div className="mt-3 grid gap-3 border-t border-border-strong pt-3">
-      {items.map((item, i) => (
-        <dl key={i} className="grid gap-2 text-small">
+    <section className="rounded-md bg-surface-muted p-3">
+      {item && (
+        <dl className="grid gap-2 text-small">
           <div>
             <dt className={SUBHEAD}>What to make</dt>
             <dd className="text-text">{item.whatToMake}</dd>
@@ -184,13 +145,13 @@ function NextDetail({ items, allowed }: { items: PlanItem[]; allowed?: Hypothesi
             <dd className="text-text-secondary">{item.why}</dd>
           </div>
         </dl>
-      ))}
+      )}
       {allowed && allowed.length > 0 && (
-        <p className="text-label text-text-muted">
+        <p className={cn("text-label text-text-muted", item && "mt-2")}>
           The evidence allows: {allowed.map((a) => ACTION_LABEL[a].toLowerCase()).join(", ")}.
         </p>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -379,13 +340,13 @@ function OverruleForm({ onSave, onCancel }: { onSave: (o: Override) => void; onC
   );
 }
 
-/** A test from the last round: what it showed on the left, what to do next on the right. */
+/** A line of the plan that rests on a test from the last round. */
 export function TestRow({
   client,
   hypothesis,
   result,
   facts,
-  items,
+  item,
   outdated,
   onOpen,
   onOverride,
@@ -394,8 +355,9 @@ export function TestRow({
   hypothesis: Hypothesis;
   result: HypothesisResult;
   facts: ClientFact[];
-  items: PlanItem[];
-  /** The strategist changed their call on this test after the plan was drafted. */
+  /** Null when the plan has no step for this test yet. */
+  item: PlanItem | null;
+  /** The strategist changed their call on this test after the step was drafted. */
   outdated: boolean;
   onOpen: OpenSource;
   onOverride: (o: Override | undefined) => void;
@@ -408,102 +370,112 @@ export function TestRow({
 
   // Client statements tied to this test that no flag has already shown.
   const flagged = new Set(result.flags.map((f) => ("factId" in f ? f.factId : "")));
-  const cited = new Set(items.flatMap((i) => i.factIds));
+  const cited = new Set(item?.factIds ?? []);
   const related = facts.filter((f) => !flagged.has(f.id) && (f.hypothesisIds.includes(hypothesis.id) || cited.has(f.id)));
 
   return (
-    <SplitRow
+    <PlanRow
       id={`test-${hypothesis.id}`}
+      slots={item ? item.slots : null}
+      title={item ? item.title : "No step drafted for this test yet"}
+      chip={<ReadingChip read={read} />}
+      reason={
+        <>
+          {found.headline} {found.numbers} {found.reason}
+        </>
+      }
+      notes={
+        outdated ? (
+          <p className="mt-1.5 flex items-start gap-1 text-small text-caution">
+            <UserRoundCheck size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+            This step was written before your call. It needs a redraft.
+          </p>
+        ) : item?.changedFrom ? (
+          <p className="mt-1.5 flex items-start gap-1 text-small text-caution">
+            <ShieldCheck size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+            The draft said &quot;{ACTION_LABEL[item.changedFrom].toLowerCase()}&quot;. The evidence doesn&apos;t allow that, so the
+            checks changed it to &quot;{ACTION_LABEL[item.action].toLowerCase()}&quot;.
+          </p>
+        ) : null
+      }
       openLabel="See the evidence"
       closeLabel="Hide the evidence"
-      head={
-        <>
-          <ReadingChip read={read} />
-          <h3 className="mt-2 text-title font-semibold text-text">{found.headline}</h3>
-          <p className="mt-1 text-body text-text-secondary">
-            {found.numbers} {found.reason}
+    >
+      <StepDetail item={outdated ? null : item} allowed={result.allowedActions} />
+
+      <section>
+        <h4 className={SUBHEAD}>The numbers</h4>
+        <NumbersTable client={client} result={result} />
+        {(chance || sizing) && (
+          <p className="mt-2 text-small text-text">
+            {chance} {sizing}
           </p>
-        </>
-      }
-      next={<NextStep items={items} showAction outdated={outdated} />}
-      nextDetail={<NextDetail items={outdated ? [] : items} allowed={result.allowedActions} />}
-      evidence={
-        <>
-          <section>
-            <h4 className={SUBHEAD}>The numbers</h4>
-            <NumbersTable client={client} result={result} />
-            {(chance || sizing) && (
-              <p className="mt-2 text-small text-text">
-                {chance} {sizing}
-              </p>
-            )}
-          </section>
+        )}
+      </section>
 
-          {result.flags.length > 0 && (
-            <section>
-              <h4 className={SUBHEAD}>What to keep in mind</h4>
-              <ul className="mt-1.5 grid gap-2">
-                {result.flags.map((flag, i) => (
-                  <FlagBlock key={i} flag={flag} result={result} hypothesis={hypothesis} facts={facts} client={client} onOpen={onOpen} />
-                ))}
-              </ul>
-            </section>
-          )}
+      {result.flags.length > 0 && (
+        <section>
+          <h4 className={SUBHEAD}>What to keep in mind</h4>
+          <ul className="mt-1.5 grid gap-2">
+            {result.flags.map((flag, i) => (
+              <FlagBlock key={i} flag={flag} result={result} hypothesis={hypothesis} facts={facts} client={client} onOpen={onOpen} />
+            ))}
+          </ul>
+        </section>
+      )}
 
-          {related.length > 0 && (
-            <section>
-              <h4 className={SUBHEAD}>What the client said about this</h4>
-              <FactList facts={related} client={client} onOpen={onOpen} />
-            </section>
-          )}
+      {related.length > 0 && (
+        <section>
+          <h4 className={SUBHEAD}>What the client said about this</h4>
+          <FactList facts={related} client={client} onOpen={onOpen} />
+        </section>
+      )}
 
-          <section className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <h4 className={cn(SUBHEAD, "mb-1.5")}>What the brief bet on</h4>
-              <Quote client={client} source={hypothesis.source} onOpen={onOpen} />
-            </div>
-            <div>
-              <h4 className={cn(SUBHEAD, "mb-1.5")}>Which ads were compared</h4>
-              <p className="text-small text-text-secondary">{hypothesis.mappingNote}</p>
-            </div>
-          </section>
+      <section className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <h4 className={cn(SUBHEAD, "mb-1.5")}>What the brief bet on</h4>
+          <Quote client={client} source={hypothesis.source} onOpen={onOpen} />
+        </div>
+        <div>
+          <h4 className={cn(SUBHEAD, "mb-1.5")}>Which ads were compared</h4>
+          <p className="text-small text-text-secondary">{hypothesis.mappingNote}</p>
+        </div>
+      </section>
 
-          {result.override ? (
-            <div className="flex items-start justify-between gap-3 rounded-md border border-border-strong p-3">
-              <p className="text-small">
-                <span className="inline-flex items-center gap-1 font-medium">
-                  <UserRoundCheck size={14} aria-hidden="true" />
-                  {OVERRIDE_WORDS[result.override.call]}.
-                </span>{" "}
-                <span className="text-text-secondary">Your reason: {result.override.reason}</span>
-              </p>
-              <Button size="sm" variant="ghost" onClick={() => onOverride(undefined)}>
-                <Undo2 size={14} aria-hidden="true" />
-                Undo
-              </Button>
-            </div>
-          ) : editing ? (
-            <OverruleForm
-              onCancel={() => setEditing(false)}
-              onSave={(o) => {
-                setEditing(false);
-                onOverride(o);
-              }}
-            />
-          ) : (
-            <div>
-              <Button size="sm" onClick={() => setEditing(true)}>
-                Disagree? Make your own call
-              </Button>
-            </div>
-          )}
-        </>
-      }
-    />
+      {result.override ? (
+        <div className="flex items-start justify-between gap-3 rounded-md border border-border-strong p-3">
+          <p className="text-small">
+            <span className="inline-flex items-center gap-1 font-medium">
+              <UserRoundCheck size={14} aria-hidden="true" />
+              {OVERRIDE_WORDS[result.override.call]}.
+            </span>{" "}
+            <span className="text-text-secondary">Your reason: {result.override.reason}</span>
+          </p>
+          <Button size="sm" variant="ghost" onClick={() => onOverride(undefined)}>
+            <Undo2 size={14} aria-hidden="true" />
+            Undo
+          </Button>
+        </div>
+      ) : editing ? (
+        <OverruleForm
+          onCancel={() => setEditing(false)}
+          onSave={(o) => {
+            setEditing(false);
+            onOverride(o);
+          }}
+        />
+      ) : (
+        <div>
+          <Button size="sm" onClick={() => setEditing(true)}>
+            Disagree? Make your own call
+          </Button>
+        </div>
+      )}
+    </PlanRow>
   );
 }
 
-/** Something the client asked for that no test covers. Same shape as a test row. */
+/** A line of the plan that comes from something the client asked for, with no test behind it. */
 export function AskRow({
   client,
   item,
@@ -523,34 +495,32 @@ export function AskRow({
   const ads = otherAds.filter((s) => s.adIds.some((id) => touched.has(id)));
 
   return (
-    <SplitRow
-      openLabel={cited.length > 0 ? "See what the client said" : "See the detail"}
-      closeLabel="Hide the detail"
-      head={
+    <PlanRow
+      slots={item.slots}
+      title={item.title}
+      chip={
+        <Chip tone="accent" icon={<MessageSquareText size={13} aria-hidden="true" />}>
+          {lead ? FACT_KIND_LABEL[lead.kind] : "No test behind this"}
+        </Chip>
+      }
+      reason={
         <>
-          <Chip tone="accent" icon={<MessageSquareText size={13} aria-hidden="true" />}>
-            {lead ? FACT_KIND_LABEL[lead.kind] : "No test behind this"}
-          </Chip>
-          <h3 className="mt-2 text-title font-semibold text-text">{lead ? lead.summary : item.title}</h3>
+          {lead ? lead.summary : "The plan added this without citing a test or anything the client said."}
           {ads.map((s) => (
-            <p key={s.adIds.join()} className="mt-1 text-body text-text-secondary">
-              Last round {adSentence(s, client.targetCpa)}
-            </p>
+            <span key={s.adIds.join()}> Last round {adSentence(s, client.targetCpa)}</span>
           ))}
         </>
       }
-      next={<NextStep items={[item]} showAction={false} />}
-      nextDetail={<NextDetail items={[item]} />}
-      evidence={
-        cited.length > 0 ? (
-          <section>
-            <h4 className={SUBHEAD}>From the call notes</h4>
-            <FactList facts={cited} client={client} onOpen={onOpen} />
-          </section>
-        ) : (
-          <p className="text-small text-text-secondary">The plan added this without citing anything the client said.</p>
-        )
-      }
-    />
+      openLabel={cited.length > 0 ? "See what the client said" : "See the detail"}
+      closeLabel="Hide the detail"
+    >
+      <StepDetail item={item} />
+      {cited.length > 0 && (
+        <section>
+          <h4 className={SUBHEAD}>From the call notes</h4>
+          <FactList facts={cited} client={client} onOpen={onOpen} />
+        </section>
+      )}
+    </PlanRow>
   );
 }

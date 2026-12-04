@@ -151,21 +151,18 @@ components:
   source-highlight:
     backgroundColor: "{colors.highlight}"
     textColor: "{colors.text}"
-  summary:
+  step-card:
     backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.lg}"
+    padding: 12px
+  plan-heading:
     textColor: "{colors.text}"
     typography: "{typography.lead}"
-    rounded: "{rounded.lg}"
-    padding: 20px
-  row-finding:
+  plan-row:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.text}"
     padding: 16px
-  row-next:
-    backgroundColor: "{colors.surface-muted}"
-    textColor: "{colors.text}"
-    padding: 16px
-    width: 340px
   tab-active:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.text}"
@@ -179,11 +176,14 @@ components:
 ## Overview
 
 Next Round is used by a creative strategist on planning morning, with last round's
-results open in another tab. They come with one question: what did the last round
-prove, and what do I make next. The page answers it the way a careful colleague
-would in a one-page memo. The answer is at the top in two sentences. Under it, one
-row per test: what happened on the left, what to do about it on the right.
-Everything that backs a row up stays shut until someone asks for it.
+results open in another tab. They come with one question: what do I make next, and
+why. The page answers it as one list. Each line is a number of ads, what to make,
+and the one reason for it. Everything that backs a line up stays shut until someone
+asks for it.
+
+A first-time reader has a question before that one: what is this. So the page opens
+with one sentence and three steps that say what the tool reads, what it checks and
+what it gives back. Only then does it show a result.
 
 Who uses it: a strategist who owns one to three accounts. When: once per round, for
 ten minutes, before writing the next brief. Main job on the page: read what is
@@ -191,7 +191,8 @@ proven, read what to make, open the evidence only where they doubt it, leave wit
 plan.
 
 The first screen has to pass a five-second test with someone who has never seen the
-tool. They should be able to say what the round proved and what the next round is.
+tool. They should be able to say what the tool does and what the first line of the
+plan is.
 
 ## Colors
 
@@ -199,7 +200,7 @@ Warm neutral surfaces and one blue accent for things you can press. Status color
 appear only on verdict chips and flags, always with an icon and a word, never as
 the only signal.
 
-- **Background (#FAFAF9), Surface (#FFFFFF), Surface muted (#F5F5F4):** page, cards, and the "next round" half of every row.
+- **Background (#FAFAF9), Surface (#FFFFFF), Surface muted (#F5F5F4):** page, cards, and the strip behind the client tabs.
 - **Text (#1C1917), Text secondary (#57534E), Text muted (#6B645F):** three levels only.
 - **Primary / Accent (#1757AC):** buttons, links, the selected tab. Nothing else is blue except chart marks.
 - **Good / Caution / Serious / Critical:** "proven", "not proven yet", "proven, but blocked", "failed check". Each has a soft background for chips.
@@ -209,17 +210,17 @@ the only signal.
 ## Typography
 
 Geist for text, Geist Mono for numbers in tables so columns line up. Seven sizes.
-Body is 14px. Lead (18px medium) is used for exactly two sentences, the two at the
-top of the page. Row headlines use Title. Nothing is set in all caps.
+Body is 14px. Lead (18px) is used once, for the heading of the plan. Row titles use
+Title. The number of ads on each row uses Display. Nothing is set in all caps.
 
 ## Layout
 
-One column, 1120px at most, read top to bottom: client tabs, the two-sentence
-summary, the tests, what the client asked for, rules and questions, and a short
-footer on how the page was made. Each row is split in two. The left side is what
-happened, the right side (340px, muted surface) is what to do next round. Below
-1024px the right side drops under the left. Spacing follows a 4px grid. Rows have
-16px padding and 12px between them. Section titles sit 32px below the section before.
+One column, 960px at most, read top to bottom: what the tool does (one sentence and
+three steps), the sample clients, the plan as one list, rules and questions, and a
+short footer on how the page was made. Each row of the plan reads left to right: how
+many ads, what to make, and the verdict chip at the far right. The reason sits under
+the title. Rows share one card and are separated by a 1px line. Spacing follows a
+4px grid. Rows have 16px padding. Section titles sit 32px below the section before.
 
 ## Elevation & Depth
 
@@ -234,22 +235,24 @@ more with a 2px surface ring, a 2px range line, a 1px target line.
 ## Components
 
 - **Client tabs:** one tab per account, with its stage underneath. The selected tab is a white surface on the muted strip.
-- **Summary:** one card, two sentences in Lead. "What the round proved" is written by code from the verdicts. "What to make next" is the plan's headline, with the number of ads planned and the one button to copy the plan. An outside event that touched every ad gets one line here.
-- **Status line:** one small line under the summary that says who wrote what is on screen (a person, for the hand-written example, or the AI) and holds the button to run the AI.
-- **Test row:** left side has the verdict chip, one sentence that names both sides, and one line with the two costs, the purchases behind them and the single reason for the verdict. Right side has "Next round", the step in two words, the number of ads and the plan's title. One text button opens the evidence.
+- **Steps strip:** three small cards under the page title. Reads last round, checks every win, plans the next round. Each has a number, a title and one line. It is the only place the page explains itself.
+- **Plan heading:** "What to make next round" in Lead, one sentence written by code that counts the verdicts, the number of ads planned and the one button to copy the plan. An outside event that touched every ad gets one line here.
+- **Status line:** one small line under the heading that says who wrote what is on screen (a person, for the hand-written example, or the AI) and holds the button to run the AI.
+- **Plan row:** the number of ads in Display at the left, then the plan's title, then one paragraph that names both sides of the test, gives the two costs and the purchases behind them, and the single reason for the verdict. The verdict chip sits at the right. One text button opens the evidence.
 - **Verdict chip:** four verdicts only. Proven, Proven but blocked, Not proven yet, No difference. Each has an icon and a word.
-- **Evidence (inside a row, shut by default):** the numbers table with a range mark, the precise sentence about chance, anything to keep in mind with its source quote, what the brief bet on, which ads were compared, and the control to make your own call. The right side opens with it and shows what to make and why.
-- **Client-ask row:** same shape as a test row, for plan lines that come from a client request instead of a test.
+- **Evidence (inside a row, shut by default):** the numbers table with a range mark, the precise sentence about chance, anything to keep in mind with its source quote, what the brief bet on, which ads were compared, and the control to make your own call. It opens with what to make and why.
+- **Client-ask row:** same shape as a plan row, for lines that come from a client request instead of a test. Its chip says "Client ask".
 - **Range mark:** dot at cost per purchase, line across the likely range, vertical line at the client's target. An arrowhead when the range runs off the scale. Lower is better, and the column header says so.
 - **Flag:** inset block with a 2px left rule. Caution for a design problem, serious for a client rule, muted for a note that does not change the verdict.
 - **Quote:** muted inset block with the document name and date. Pressing it opens the source with the span highlighted.
 - **Source drawer:** the full document on the right, quote highlighted, closes on Escape.
 - **Own-call form:** three choices and a required reason. The row then shows "Your call" in place of the computed verdict, with the reason.
-- **Rules and questions:** two plain lists under the rows. Rules every new ad has to follow, each with a link to its source. Questions to ask the client before briefing.
+- **Rules and questions:** two plain lists under the plan. Rules every new ad has to follow, each with a link to its source. Questions to ask the client before briefing.
 - **Footer:** one sentence on who read, who counted and how many checks passed, with the checks, the documents and everything pulled from them behind two disclosures.
 
 ## Do's and Don'ts
 
+- Do say what the tool does before showing what it found.
 - Do answer the question at the top of the page before showing any evidence.
 - Do write every verdict as a sentence that names both sides.
 - Do show how many purchases a claim rests on, every time.
@@ -270,4 +273,4 @@ more with a 2px surface ring, a 2px range line, a 1px target line.
 - Empty, loading and error states are specified only for the analysis run.
 - The plan cannot be edited in place yet. The strategist makes their own call on a verdict or copies the plan out.
 - The components are hand-written in the shadcn structure because the shadcn registry was not reachable when this was built. Swap in the real components later.
-- The page has been checked against the "don't make me think" list by its builder and one first-time reader. It has not been put in front of a working strategist.
+- The first two layouts failed a first read with one outside reader, which is why the page now opens by saying what the tool does. The current layout has not been put in front of a working strategist.
