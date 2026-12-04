@@ -21,7 +21,7 @@ A test is a bet the brief made that one kind of ad would beat another, with ads 
 - statement: the bet in one sentence, in the brief's own terms, with the side the brief expected to win first.
 - source: the document id and a short quote that states the bet.
 - variable: the ad tag key the two sides are meant to differ on. Use one of the keys that appear in the ad tags, or "other" if none fits.
-- armA: the side the brief expected to win. armB: the other side. Give each a short label and the ids of its ads.
+- armA: the side the brief expected to win. armB: the other side. Give each a short label and the ids of its ads. The interface drops the labels into sentences such as "<armA> beat <armB>", so write each one as it would appear mid-sentence: lower case unless it is a proper name, with "the" where a reader would expect it. For example "customer testimonials", "the 30-second cut", "Jo".
 - mappingNote: one or two sentences on how you matched ads to sides, which ads you left out and why, and anything you were unsure about. The strategist reads this to decide whether to trust the match.
 
 Matching ads to sides: when the brief names the ads, use those. When it describes a test without listing ads, pick the ads that fit using their names, tags and flight dates, and keep the two sides as alike as the brief intended in everything except the variable. Leave out ads that were built for a different test or carried over from an earlier round, even if they share a tag with one side. An ad can sit in more than one test when the brief sets it up that way.
@@ -121,7 +121,7 @@ Order the items by how much of the round they shape.
 
 The reader knows the account and is short on time. Use plain words. Give the verdict first, then the number it rests on.
 
-- title: what to do, under ten words.
+- title: what to do, under ten words, starting with a verb. The strategist sees the title on its own before anything else, so it has to make sense without the rest.
 - whatToMake: concrete enough to brief from. Which ads, how many, what changes.
 - why: two or three sentences. Evidence first, and always the number of purchases the claim rests on.
 - headline: one sentence that gives the shape of the next round.

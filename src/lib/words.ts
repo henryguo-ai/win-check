@@ -18,19 +18,34 @@ export function pct(x: number): string {
   return `${Math.round(x * 100)}%`;
 }
 
-/** "$38 to $47", or "$40 to over $450" when the top of the range is far off the scale. */
-export function rangeWords(low: number | null, high: number | null, cap: number): string {
-  if (low === null) return "n/a";
-  if (high === null || high > cap) return `${money(low)} to over ${money(cap)}`;
-  return `${money(low)} to ${money(high)}`;
+/** Side names are written to sit mid-sentence ("customer testimonials"). This starts a sentence with one. */
+export function cap(s: string): string {
+  return s ? s[0].toUpperCase() + s.slice(1) : s;
+}
+
+export function adsCount(n: number): string {
+  return n === 0 ? "no new ads" : n === 1 ? "1 ad" : `${int(n)} ads`;
+}
+
+const ABBREVIATIONS = /\b(Dr|Mr|Mrs|Ms|vs|approx|e\.g|i\.e)\.$/;
+
+/** The first sentence of a summary, for places with room for one line. */
+export function firstSentence(text: string): string {
+  const ends = /[.!?]["”']?(?=\s+["“'(]?[A-Z0-9])/g;
+  let match: RegExpExecArray | null;
+  while ((match = ends.exec(text)) !== null) {
+    const candidate = text.slice(0, match.index + match[0].length);
+    if (!ABBREVIATIONS.test(candidate)) return candidate.trim();
+  }
+  return text.trim();
 }
 
 export const ACTION_LABEL: Record<PlanAction, string> = {
-  scale: "Scale",
-  retest: "Retest",
-  rework: "Rework",
-  stop: "Stop testing",
-  new_bet: "New bet",
+  scale: "Make more",
+  retest: "Test again",
+  rework: "Remake",
+  stop: "Stop",
+  new_bet: "Client ask",
 };
 
 export const ACTION_MEANING: Record<PlanAction, string> = {
@@ -56,13 +71,34 @@ export const TARGET_SHORT: Record<TargetStatus, string> = {
   no_data: "No spend",
 };
 
+/** The same, as the end of a sentence about one side. */
+export function targetSentence(status: TargetStatus, target: number): string {
+  switch (status) {
+    case "beats":
+      return `That beats the ${money(target)} target.`;
+    case "misses":
+      return `That misses the ${money(target)} target.`;
+    case "unclear":
+      return `That could land either side of the ${money(target)} target.`;
+    case "no_data":
+      return "";
+  }
+}
+
+/** One ad or group of ads outside any test, in a sentence. */
+export function adSentence(s: { label: string; adIds: string[]; cpa: number | null; cpaLow: number | null; cpaHigh: number | null; purchases: number; targetStatus: TargetStatus }, target: number): string {
+  const range = s.cpaLow !== null && s.cpaHigh !== null ? `, likely ${money(s.cpaLow)} to ${money(s.cpaHigh)}` : "";
+  return `${s.adIds.join(", ")}, ${s.label}, came in at ${money(s.cpa)} per purchase on ${int(s.purchases)} purchases${range}. ${targetSentence(s.targetStatus, target)}`.trim();
+}
+
 export type Tone = "good" | "caution" | "serious" | "neutral" | "accent";
 
 export type Reading = {
   key: "held_up" | "other_way" | "blocked" | "not_clean" | "same" | "thin" | "untestable" | "overruled";
+  /** One of four plain verdicts, or the strategist's own call. */
   label: string;
   tone: Tone;
-  /** One sentence, verdict in words first. */
+  /** One sentence that names both sides and says what happened. */
   headline: string;
 };
 
@@ -75,7 +111,7 @@ export function reading(r: HypothesisResult): Reading {
   if (!r.override) return computedReading(r);
 
   const computed = computedReading({ ...r, override: undefined });
-  const said = `On their own the numbers said: ${computed.label.toLowerCase()}.`;
+  const said = `The numbers alone said: ${computed.label.toLowerCase()}.`;
   switch (r.override.call) {
     case "treat_as_proven": {
       const winner = r.winner === "b" ? r.b : r.a;
@@ -94,85 +130,91 @@ export function reading(r: HypothesisResult): Reading {
 }
 
 function computedReading(r: HypothesisResult): Reading {
-  const total = r.a.purchases + r.b.purchases;
+  const a = r.a.label;
+  const b = r.b.label;
 
   if (r.verdict === "not_testable") {
     return {
       key: "untestable",
-      label: "Not testable",
+      label: "Can't be tested",
       tone: "neutral",
-      headline: "One side of this test has no ads or no spend, so there is nothing to compare.",
+      headline: `Nothing to compare between ${a} and ${b}: one side has no ads or no spend.`,
     };
   }
 
   if (r.verdict === "too_thin") {
-    const level = r.pValue !== null && r.pValue > 0.9;
-    const leader =
-      !level && r.a.cpa !== null && r.b.cpa !== null && r.a.cpa !== r.b.cpa ? (r.a.cpa < r.b.cpa ? r.a : r.b) : null;
-    return {
-      key: "thin",
-      label: "Can't tell yet",
-      tone: "caution",
-      headline: leader
-        ? `${leader.label} is ahead, but on ${int(total)} purchases in total. That is not enough to call.`
-        : `Level so far on ${int(total)} purchases in total. That is not enough to call.`,
-    };
+    return { key: "thin", label: "Not proven yet", tone: "caution", headline: `Too early to call between ${a} and ${b}.` };
   }
 
   if (r.verdict === "no_difference") {
-    return {
-      key: "same",
-      label: "No real difference",
-      tone: "neutral",
-      headline: `About the same, on ${int(total)} purchases. Enough data to stop testing this.`,
-    };
+    return { key: "same", label: "No difference", tone: "neutral", headline: `No real difference between ${a} and ${b}.` };
   }
 
-  const winner = r.winner === "a" ? r.a : r.b;
+  const won = r.winner === "a" ? a : b;
+  const lost = r.winner === "a" ? b : a;
 
   if (hasFlag(r, "confounded_design", "uneven_context", "different_dates")) {
     return {
       key: "not_clean",
-      label: "Not a clean test",
+      label: "Not proven yet",
       tone: "caution",
-      headline: `${winner.label} is ahead and the gap is real, but the test cannot say what caused it.`,
+      headline: `${cap(won)} beat ${lost}, but the test can't say why.`,
     };
   }
 
   if (hasFlag(r, "constraint_on_winner")) {
     return {
       key: "blocked",
-      label: "Won, but blocked",
+      label: "Proven, but blocked",
       tone: "serious",
-      headline: `${winner.label} won. A client rule stops you from reusing it as it is.`,
+      headline: `${cap(won)} beat ${lost}, but it can't be reused as it is.`,
     };
   }
 
   if (r.verdict === "supported") {
-    return { key: "held_up", label: "Held up", tone: "good", headline: `${winner.label} won. The bet held up.` };
+    return { key: "held_up", label: "Proven", tone: "good", headline: `${cap(won)} beat ${lost}.` };
   }
   return {
     key: "other_way",
-    label: "Went the other way",
-    tone: "accent",
-    headline: `${winner.label} won. The bet in the brief was wrong.`,
+    label: "Proven",
+    tone: "good",
+    headline: `${cap(won)} beat ${lost}. The brief expected the opposite.`,
   };
 }
 
-/** One sentence about chance, in "1 time in N" terms. */
+/** The order the page lists tests in: what you can build on first, what to leave alone last. */
+const ORDER: Record<Reading["key"], number> = {
+  held_up: 0,
+  other_way: 0,
+  overruled: 1,
+  blocked: 2,
+  not_clean: 3,
+  thin: 4,
+  same: 5,
+  untestable: 6,
+};
+
+export function readingOrder(r: HypothesisResult): number {
+  return ORDER[reading(r).key];
+}
+
+/** One precise sentence about chance, in "1 time in N" terms. */
 export function chanceSentence(r: HypothesisResult): string {
   if (r.pValue === null) return "";
   const p = r.pValue;
   if (r.verdict === "no_difference") {
-    const low = r.cpaRatioLow ?? 1;
-    const high = r.cpaRatioHigh ?? 1;
-    const widest = Math.max(1 / low - 1, high - 1);
-    return `Any true gap in cost per purchase is likely under ${pct(widest)} either way.`;
+    return `Any true gap in cost per purchase is likely under ${pct(widestGap(r))} either way.`;
   }
   if (p < 0.001) return "If the two were truly equal, a gap this big would show up less than 1 time in 1,000.";
   if (p < 0.1) return `If the two were truly equal, a gap this big would show up about 1 time in ${int(1 / p)}.`;
   if (p > 0.9) return "A split like this is what two equal ads would produce.";
   return `If the two were truly equal, a gap this big would still show up about ${pct(p)} of the time. Too common to call a winner.`;
+}
+
+function widestGap(r: HypothesisResult): number {
+  const low = r.cpaRatioLow ?? 1;
+  const high = r.cpaRatioHigh ?? 1;
+  return Math.max(1 / low - 1, high - 1);
 }
 
 /** What it would take to read a thin test. */
@@ -190,16 +232,18 @@ export function flagSentence(flag: Flag, r: HypothesisResult, h: Hypothesis | un
   const a = r.a.label;
   const b = r.b.label;
   switch (flag.type) {
-    case "confounded_design":
-      return `The two sides also differ on ${flag.tagKey}: ${a} is all ${flag.a.join(" and ")}, ${b} is all ${flag.b.join(" and ")}. The gap could come from ${h?.variable && h.variable !== "other" ? h.variable : "what the brief meant to test"} or from ${flag.tagKey}.`;
+    case "confounded_design": {
+      const meant = h?.variable && h.variable !== "other" ? `the ${h.variable}` : "what the brief meant to test";
+      return `${cap(a)} ran only as ${flag.a.join(" and ")}, and ${b} only as ${flag.b.join(" and ")}. The gap could come from ${meant} or from the ${flag.tagKey}.`;
+    }
     case "different_dates":
       return flag.overlap === 0
         ? "The two sides never ran on the same days, so anything that changed between those weeks is mixed into the gap."
         : `The two sides shared only ${pct(flag.overlap)} of their flight, so anything that changed over time is mixed into the gap.`;
     case "uneven_context":
-      return `${pct(flag.shareA)} of ${a}'s spend ran during this, against ${pct(flag.shareB)} for ${b}.`;
+      return `${pct(flag.shareA)} of the spend on ${a} ran during it, against ${pct(flag.shareB)} for ${b}.`;
     case "shared_context":
-      return `Both sides ran through this for about ${pct(flag.share)} of their spend. It does not favour either side, but it moves the absolute numbers.`;
+      return `Both sides ran through it for about ${pct(flag.share)} of their spend. It does not favour either side, but it moves the absolute numbers.`;
     case "constraint_on_winner":
       return `${flag.adIds.join(", ")} falls under this rule.`;
   }
@@ -213,6 +257,100 @@ export const FLAG_TITLE: Record<Flag["type"], string> = {
   constraint_on_winner: "A client rule covers the winner",
 };
 
+export type Finding = {
+  /** What happened, naming both sides. */
+  headline: string;
+  /** The two costs and the purchases they rest on. */
+  numbers: string;
+  /** The one thing that decides the verdict. */
+  reason: string;
+};
+
+/** The three lines a test shows before anyone opens the evidence. */
+export function finding(r: HypothesisResult, h: Hypothesis | undefined, facts: ClientFact[]): Finding {
+  const read = reading(r);
+  const total = r.a.purchases + r.b.purchases;
+  const first = r.winner === "b" ? r.b : r.a;
+  const second = r.winner === "b" ? r.a : r.b;
+
+  const numbers =
+    first.cpa !== null && second.cpa !== null
+      ? `${money(first.cpa)} vs ${money(second.cpa)} per purchase, on ${int(total)} purchases.`
+      : total === 0
+        ? "No purchases yet."
+        : `${int(total)} ${total === 1 ? "purchase" : "purchases"} so far.`;
+
+  if (r.override) return { headline: read.headline, numbers, reason: `Your reason: ${r.override.reason}` };
+
+  const factOf = (flag: Flag | undefined) =>
+    flag && "factId" in flag ? facts.find((f) => f.id === flag.factId) : undefined;
+  const flagOf = (type: Flag["type"]) => r.flags.find((f) => f.type === type);
+
+  let reason = "";
+  switch (read.key) {
+    case "thin": {
+      const need = r.morePurchasesNeeded !== null ? total + r.morePurchasesNeeded : null;
+      reason = need !== null ? `It takes about ${int(need)} to tell a real gap from luck.` : "That is too few to tell a real gap from luck.";
+      break;
+    }
+    case "same":
+      reason = `That is enough to say any real gap is under ${pct(widestGap(r))}.`;
+      break;
+    case "not_clean": {
+      const flag = flagOf("confounded_design") ?? flagOf("uneven_context") ?? flagOf("different_dates");
+      const fact = factOf(flag);
+      reason = flag ? `${fact ? `${firstSentence(fact.summary)} ` : ""}${flagSentence(flag, r, h)}` : "";
+      break;
+    }
+    case "blocked": {
+      const fact = factOf(flagOf("constraint_on_winner"));
+      reason = fact ? firstSentence(fact.summary) : "A client rule covers the winning ad.";
+      break;
+    }
+    case "held_up":
+    case "other_way": {
+      const p = r.pValue ?? 1;
+      reason =
+        p < 0.001
+          ? "A gap this big would come up by luck less than 1 time in 1,000."
+          : `A gap this big would come up by luck about 1 time in ${int(1 / p)}.`;
+      break;
+    }
+    default:
+      reason = "";
+  }
+  return { headline: read.headline, numbers, reason };
+}
+
+/** One sentence for the top of the page: how many tests, and how many of them can be built on. */
+export function summarySentence(roundLabel: string, results: HypothesisResult[]): string {
+  const n = results.length;
+  if (n === 0) return `No tests were found in the briefs for ${roundLabel}.`;
+
+  const count = (...keys: Reading["key"][]) => results.filter((r) => keys.includes(reading(r).key)).length;
+  const proven = count("held_up", "other_way");
+  const blocked = count("blocked");
+  const unproven = count("thin", "not_clean");
+  const same = count("same");
+  const untestable = count("untestable");
+  const yours = count("overruled");
+
+  const opening = `${roundLabel} ran ${n} ${n === 1 ? "test" : "tests"}.`;
+  if (unproven === n) return `${opening} ${n === 1 ? "It is not" : "None is"} proven yet.`;
+
+  const parts = [
+    proven > 0 ? `${proven} ${proven === 1 ? "is" : "are"} proven` : "",
+    blocked > 0 ? `${blocked} won but can't be reused as ${blocked === 1 ? "it is" : "they are"}` : "",
+    unproven > 0 ? `${unproven} ${unproven === 1 ? "isn't" : "aren't"} proven yet` : "",
+    same > 0 ? `${same} showed no difference` : "",
+    untestable > 0 ? `${untestable} couldn't be tested` : "",
+    yours > 0 ? `${yours} ${yours === 1 ? "is" : "are"} your call` : "",
+  ].filter(Boolean);
+
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
+  return `${opening} ${proven === 0 ? "None is proven: " : ""}${list}.`;
+}
+
 export const FACT_KIND_LABEL: Record<ClientFact["kind"], string> = {
   constraint: "Rule",
   context_event: "Outside event",
@@ -221,7 +359,7 @@ export const FACT_KIND_LABEL: Record<ClientFact["kind"], string> = {
 };
 
 export const FACT_GROUP_TITLE: Record<ClientFact["kind"], string> = {
-  constraint: "Rules the next round has to follow",
+  constraint: "Rules",
   context_event: "Things that happened outside the ads",
   request: "What the client asked for",
   belief: "Beliefs with no data behind them",

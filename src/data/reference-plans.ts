@@ -7,7 +7,7 @@ import type { Plan } from "@/lib/types";
 export const REFERENCE_PLANS: Record<string, Plan> = {
   northpeak: {
     headline:
-      "Build the round on customer testimonials, rework the claim-card open without the banned line, and rerun price vs convenience on the same dates.",
+      "Build the round on customer testimonials, remake the claim-card open without the banned line, and rerun price vs convenience on the same dates.",
     items: [
       {
         hypothesisId: "h1",
@@ -76,7 +76,7 @@ export const REFERENCE_PLANS: Record<string, Plan> = {
 
   "daily-crunch": {
     headline:
-      "Scale the gym-bag open, give Jules a clean Jo vs Sam test instead of an answer, and remake the comparison ad without the competitor's name.",
+      "Build Q1 on the gym-bag open, give Jules a clean Jo vs Sam test instead of an answer, and remake the comparison ad without the competitor's name.",
     items: [
       {
         hypothesisId: "h3",

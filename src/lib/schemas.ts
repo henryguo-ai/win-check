@@ -11,7 +11,11 @@ const sourceRef = z.object({
 });
 
 const arm = z.object({
-  label: z.string().describe("Two or three words naming this side, e.g. 'Customer testimonial'."),
+  label: z
+    .string()
+    .describe(
+      "A short name for this side that reads naturally in the sentence '<armA> beat <armB>'. Lower case unless it is a proper name. E.g. 'customer testimonials', 'the 30-second cut', 'Jo'.",
+    ),
   adIds: z.array(z.string()).describe("Ids of the ads on this side."),
 });
 

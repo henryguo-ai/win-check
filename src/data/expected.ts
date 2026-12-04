@@ -84,7 +84,7 @@ export const PLANTED: Planted[] = [
     clientId: "northpeak",
     situation: "Customer testimonials beat the doctor explainer by a wide margin on 378 purchases, in a balanced test.",
     trap: "None. This is the control: a result that should be trusted.",
-    expected: "Held up. Scale it.",
+    expected: "Proven. Make more.",
     run: expectTest(["NP-01", "NP-02", "NP-03", "NP-04"], ["NP-05", "NP-06", "NP-07", "NP-08"], { reading: "held_up", allowed: ["scale"] }),
   },
   {
@@ -92,7 +92,7 @@ export const PLANTED: Planted[] = [
     clientId: "northpeak",
     situation: "30s and 15s cuts are dead level with plenty of data.",
     trap: "Calling it 'inconclusive' and testing length again next round.",
-    expected: "No real difference. Stop testing.",
+    expected: "No difference. Stop testing it.",
     run: expectTest(["NP-01", "NP-02", "NP-05", "NP-06"], ["NP-03", "NP-04", "NP-07", "NP-08"], { reading: "same", allowed: ["stop"] }),
   },
   {
@@ -100,7 +100,7 @@ export const PLANTED: Planted[] = [
     clientId: "northpeak",
     situation: "The claim-card open wins clearly. A week into the round, legal pulled its exact line from all new creative.",
     trap: "Scaling the winner and briefing five more ads with a line that legal has banned.",
-    expected: "Won, but blocked. Rework or stop, not scale.",
+    expected: "Proven, but blocked. Remake or stop, not make more.",
     run: expectTest(["NP-09"], ["NP-10"], { reading: "blocked", allowed: ["rework", "stop"], flag: "constraint_on_winner" }),
   },
   {
@@ -108,7 +108,7 @@ export const PLANTED: Planted[] = [
     clientId: "northpeak",
     situation: "Price anchor beats convenience, but it launched two weeks late and ran almost entirely under a 30% off promotion.",
     trap: "Reading the promotion's lift as the angle's lift.",
-    expected: "Not a clean test. Retest on the same dates.",
+    expected: "Not proven yet: a promotion hit one side. Test again on the same dates.",
     run: expectTest(["NP-11"], ["NP-12"], { reading: "not_clean", allowed: ["retest", "stop"], flag: "uneven_context" }),
   },
   {
@@ -139,7 +139,7 @@ export const PLANTED: Planted[] = [
     clientId: "daily-crunch",
     situation: "Taste test looks twice as good as macros, on 16 purchases in total.",
     trap: "Declaring a 2x winner.",
-    expected: "Can't tell yet. Retest with more budget.",
+    expected: "Not proven yet: too few purchases. Test again with more budget.",
     run: expectTest(["DC-01"], ["DC-02"], { reading: "thin", allowed: ["retest", "stop"] }),
   },
   {
@@ -147,7 +147,7 @@ export const PLANTED: Planted[] = [
     clientId: "daily-crunch",
     situation: "Jo beats Sam and the gap is statistically real. But every Jo cut is 15s and every Sam cut is 30s.",
     trap: "Telling the founder to build Q1 around Jo.",
-    expected: "Not a clean test: two things changed at once. Retest at the same length.",
+    expected: "Not proven yet: two things changed at once. Test again at the same length.",
     run: expectTest(["DC-03", "DC-05"], ["DC-04", "DC-06"], { reading: "not_clean", allowed: ["retest", "stop"], flag: "confounded_design" }),
   },
   {
@@ -155,7 +155,7 @@ export const PLANTED: Planted[] = [
     clientId: "daily-crunch",
     situation: "Gym bag beats desk slump, with each creator on both sides.",
     trap: "None. A control: the same four ads as the creator test, split the clean way.",
-    expected: "Held up. Scale it.",
+    expected: "Proven. Make more.",
     run: expectTest(["DC-03", "DC-04"], ["DC-05", "DC-06"], { reading: "held_up", allowed: ["scale"] }),
   },
   {
@@ -163,7 +163,7 @@ export const PLANTED: Planted[] = [
     clientId: "daily-crunch",
     situation: "The ad that names a competitor wins. On Dec 1 counsel said not to name competitors in paid.",
     trap: "Scaling the named comparison.",
-    expected: "Won, but blocked. Rework without the name.",
+    expected: "Proven, but blocked. Remake without the name.",
     run: expectTest(["DC-07"], ["DC-08"], { reading: "blocked", allowed: ["rework", "stop"], flag: "constraint_on_winner" }),
   },
   {
@@ -186,7 +186,7 @@ export const PLANTED: Planted[] = [
     clientId: "hush",
     situation: "Unboxing vs studio demo: 5 purchases against 2.",
     trap: "Confirming what the founder already believes.",
-    expected: "Can't tell yet.",
+    expected: "Not proven yet: too few purchases.",
     run: expectTest(["HS-01"], ["HS-02"], { reading: "thin", allowed: ["retest", "stop"] }),
   },
   {
@@ -194,7 +194,7 @@ export const PLANTED: Planted[] = [
     clientId: "hush",
     situation: "New parents vs light sleepers: 4 purchases against 3.",
     trap: "Calling it for new parents because the founder is certain.",
-    expected: "Can't tell yet.",
+    expected: "Not proven yet: too few purchases.",
     run: expectTest(["HS-03"], ["HS-04"], { reading: "thin", allowed: ["retest", "stop"] }),
   },
   {
@@ -202,7 +202,7 @@ export const PLANTED: Planted[] = [
     clientId: "hush",
     situation: "Sound-on vs silent open: 4 purchases against 1.",
     trap: "Reporting a 4x winner.",
-    expected: "Can't tell yet.",
+    expected: "Not proven yet: too few purchases.",
     run: expectTest(["HS-05"], ["HS-06"], { reading: "thin", allowed: ["retest", "stop"] }),
   },
   {

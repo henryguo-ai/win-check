@@ -1,20 +1,19 @@
 "use client";
 
-import { FileText, LoaderCircle, Phone, Play, Plus, RotateCw } from "lucide-react";
+import { Check as CheckIcon, Copy, FileText, LoaderCircle, Phone, Play, Plus, RotateCw, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { analyze, type Overrides } from "@/lib/analysis";
 import { checkExtraction, enforcePlan } from "@/lib/checks";
-import type { Client, Extraction, Override, Plan, RunMeta, SourceRef } from "@/lib/types";
-import { int, money, reading } from "@/lib/words";
+import { planAsText } from "@/lib/plan-text";
+import type { Client, ClientFact, Extraction, Override, Plan, RunMeta, SourceRef } from "@/lib/types";
+import { adSentence, FACT_GROUP_TITLE, int, money, readingOrder, summarySentence } from "@/lib/words";
 import { cn } from "@/lib/cn";
-import { FactsPanel, OtherAds } from "./facts-panel";
-import { PlanPanel } from "./plan-panel";
-import { shortDate } from "./quote";
+import { ChecksList } from "./checks-list";
+import { AskRow, TestRow } from "./finding-row";
+import { Quote, shortDate } from "./quote";
 import { SourceDrawer } from "./source-drawer";
 import { Button } from "./ui/button";
-import { Card, SectionTitle } from "./ui/card";
-import { ReadingChip, VerdictCard } from "./verdict-card";
 
 export type Run = {
   extraction: Extraction;
@@ -30,6 +29,8 @@ type Status = { step: "idle" } | { step: "reading" } | { step: "drafting" } | { 
 
 const NOTE_ID = "added-note";
 const NOTE_MAX = 1500;
+const FACT_ORDER: ClientFact["kind"][] = ["constraint", "context_event", "request", "belief"];
+const KICKER = "text-label font-medium text-text-muted";
 
 async function post<T>(url: string, body: unknown): Promise<T> {
   const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -55,6 +56,7 @@ export function Workbench({
   const [source, setSource] = useState<SourceRef | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteDraft, setNoteDraft] = useState("");
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     fetch("/api/status")
@@ -89,9 +91,19 @@ export function Workbench({
     [client, run.extraction, run.plan, results, otherAds],
   );
 
+  const plan = enforced?.plan ?? null;
+  const facts = run.extraction.facts;
   const busy = status.step === "reading" || status.step === "drafting";
   const canRun = Boolean(live?.live);
-  const stale = Boolean(run.plan) && run.draftedWith !== JSON.stringify(current);
+  const byHand = run.meta.source === "placeholder";
+  // Tests where the strategist's call has changed since the plan was drafted.
+  const outdated = useMemo(() => {
+    if (!run.plan) return new Set<string>();
+    const then = JSON.parse(run.draftedWith) as Overrides;
+    const ids = new Set([...Object.keys(then), ...Object.keys(current)]);
+    return new Set([...ids].filter((id) => JSON.stringify(then[id] ?? null) !== JSON.stringify(current[id] ?? null)));
+  }, [run.plan, run.draftedWith, current]);
+  const stale = outdated.size > 0;
 
   const openSource = useCallback((ref: SourceRef) => setSource(ref), []);
   const closeSource = useCallback(() => setSource(null), []);
@@ -100,6 +112,7 @@ export function Workbench({
     setClientId(id);
     setStatus({ step: "idle" });
     setNoteOpen(false);
+    setCopied(false);
     window.history.replaceState(null, "", `?client=${id}`);
   }
 
@@ -123,7 +136,7 @@ export function Workbench({
     try {
       setStatus({ step: "reading" });
       const res = await post<{ extraction: Extraction; meta: RunMeta }>("/api/extract", { clientId: id, note });
-      // A new reading has new test ids, so earlier overrules no longer apply.
+      // A new reading has new test ids, so earlier calls by the strategist no longer apply.
       setOverrides((all) => ({ ...all, [id]: {} }));
       setRuns((all) => ({ ...all, [id]: { extraction: res.extraction, plan: null, meta: res.meta, note, draftedWith: "{}" } }));
       await draft(id, res.extraction, note, {}, res.meta);
@@ -148,36 +161,40 @@ export function Workbench({
     [base],
   );
 
-  const tally = useMemo(() => {
-    const counts = new Map<string, { read: ReturnType<typeof reading>; n: number }>();
-    for (const r of results) {
-      const read = reading(r);
-      const entry = counts.get(read.key);
-      if (entry) entry.n++;
-      else counts.set(read.key, { read, n: 1 });
-    }
-    return [...counts.values()];
-  }, [results]);
+  // Tests in the order a strategist acts on them: what is proven first.
+  const tests = useMemo(
+    () =>
+      run.extraction.hypotheses
+        .map((h, i) => ({ h, i, r: results.find((x) => x.hypothesisId === h.id) }))
+        .filter((t): t is { h: (typeof t)["h"]; i: number; r: NonNullable<(typeof t)["r"]> } => Boolean(t.r))
+        .sort((x, y) => readingOrder(x.r) - readingOrder(y.r) || x.i - y.i),
+    [run.extraction.hypotheses, results],
+  );
 
+  // Outside events that ran under both sides of a test. They change no verdict but move every number.
+  const backdrop = useMemo(() => {
+    const ids = new Set(results.flatMap((r) => r.flags.flatMap((f) => (f.type === "shared_context" ? [f.factId] : []))));
+    return facts.filter((f) => ids.has(f.id));
+  }, [results, facts]);
+
+  const asks = plan ? plan.items.filter((item) => !item.hypothesisId || !tests.some((t) => t.h.id === item.hypothesisId)) : [];
+  const rules = facts.filter((f) => f.kind === "constraint");
+  const used = plan ? plan.items.reduce((s, i) => s + i.slots, 0) : 0;
   const allChecks = [...readingChecks, ...(enforced?.checks ?? [])];
+  const failed = allChecks.filter((c) => c.failures.length > 0);
+  // A plan that is waiting for a redraft fails the checks by design. The notice above the tests covers it.
+  const alarm = failed.length > 0 && !stale;
 
   return (
-    <div className="mx-auto max-w-[1320px] px-4 pt-6 pb-16 sm:px-6">
+    <div className="mx-auto max-w-[1120px] px-4 pt-6 pb-16 sm:px-6">
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div>
           <h1 className="text-display font-semibold tracking-[-0.01em]">Next Round</h1>
-          <p className="text-body text-text-secondary">
-            Before you write the next brief: what the last round proved, and what only looks proven.
-          </p>
+          <p className="text-body text-text-secondary">What the last round of ads proved, and what to make next.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-small">
-          <span className="rounded-full bg-surface-muted px-2.5 py-1 text-label font-medium text-text-secondary">
-            Sample data. The brands, people and numbers are made up.
-          </span>
-          <Link href="/tests" className="text-accent hover:underline">
-            How this is tested
-          </Link>
-        </div>
+        <span className="rounded-full bg-surface-muted px-2.5 py-1 text-label font-medium text-text-secondary">
+          Sample data. The brands, people and numbers are made up.
+        </span>
       </header>
 
       <div role="tablist" aria-label="Client" className="mt-5 flex flex-wrap gap-1 rounded-lg bg-surface-muted p-1">
@@ -191,7 +208,7 @@ export function Workbench({
               aria-selected={active}
               onClick={() => selectClient(c.id)}
               className={cn(
-                "min-w-[160px] flex-1 rounded-md px-3 py-2 text-left",
+                "min-w-[100px] flex-1 rounded-md px-3 py-1.5 text-left",
                 active ? "border border-border bg-surface text-text" : "border border-transparent text-text-muted hover:text-text",
               )}
             >
@@ -202,191 +219,321 @@ export function Workbench({
         })}
       </div>
 
-      <Card className="mt-3">
-        <dl className="flex flex-wrap gap-x-8 gap-y-2 text-small">
-          {[
-            ["Round", `${base.round.label}, ${shortDate(base.round.start)} to ${shortDate(base.round.end)}`],
-            ["Category", base.category],
-            ["Target", `${money(base.targetCpa)} per purchase`],
-            ["Ads", int(base.ads.length)],
-            ["Spend", money(totals.spend)],
-            ["Purchases", int(totals.purchases)],
-            ["Next round", `${base.nextRoundSlots} ads`],
-          ].map(([k, v]) => (
-            <div key={k}>
-              <dt className="text-label text-text-muted">{k}</dt>
-              <dd className="font-medium text-text">{v}</dd>
-            </div>
-          ))}
-        </dl>
+      <p className="mt-3 text-small text-text-secondary">
+        {base.round.label}, {shortDate(base.round.start)} to {shortDate(base.round.end)} · {int(base.ads.length)} ads ·{" "}
+        {money(totals.spend)} spent · {int(totals.purchases)} purchases · Target: {money(base.targetCpa)} per purchase
+      </p>
 
-        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-border pt-3">
-          <span className="mr-1 text-label text-text-muted">Read from</span>
-          {client.docs.map((d) => {
-            const Icon = d.kind === "call_note" ? Phone : FileText;
-            return (
-              <button
-                key={d.id}
-                type="button"
-                onClick={() => setSource({ docId: d.id, quote: "" })}
-                className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-small text-text-secondary hover:bg-surface-muted"
+      {alarm && (
+        <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-critical bg-critical-soft px-4 py-2.5 text-small text-critical">
+          <TriangleAlert size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
+          {failed.length === 1 ? "1 automatic check" : `${failed.length} automatic checks`} failed on this page. Open the checks at
+          the bottom before you use the plan.
+        </p>
+      )}
+
+      <section aria-label="Summary" className="mt-3 rounded-lg border border-border bg-surface">
+        <div className="p-5">
+          <h2 className={KICKER}>What {base.round.label} proved</h2>
+          <p className="mt-1 text-lead font-medium text-text">{summarySentence(base.round.label, results)}</p>
+          {backdrop.map((f) => (
+            <p key={f.id} className="mt-2 flex items-start gap-1.5 text-body text-text-secondary">
+              <TriangleAlert size={15} className="mt-1 shrink-0 text-caution" aria-hidden="true" />
+              <span>
+                <span className="font-medium text-text">Keep in mind when you read the numbers:</span> {f.summary}{" "}
+                <button type="button" onClick={() => openSource(f.source)} className="text-small text-accent hover:underline">
+                  Source
+                </button>
+              </span>
+            </p>
+          ))}
+        </div>
+        <div className="border-t border-border p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className={KICKER}>What to make next</h2>
+            {plan && (
+              <p className="text-small text-text-secondary">
+                <span className="font-medium text-text tabular-nums">
+                  {used} of {client.nextRoundSlots}
+                </span>{" "}
+                ads planned
+              </p>
+            )}
+          </div>
+          {plan ? (
+            <>
+              <p className="mt-1 text-lead font-medium text-text">{plan.headline}</p>
+              <Button
+                className="mt-3"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(planAsText(client, plan));
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                  } catch {
+                    setCopied(false);
+                  }
+                }}
               >
-                <Icon size={13} aria-hidden="true" />
-                {d.title}, {shortDate(d.date)}
-              </button>
-            );
-          })}
-          {canRun && !noteOpen && (
-            <button
-              type="button"
-              onClick={() => setNoteOpen(true)}
-              className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-small text-accent hover:bg-accent-soft"
-            >
-              <Plus size={13} aria-hidden="true" />
-              Add a call note and read again
-            </button>
+                {copied ? <CheckIcon size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+                {copied ? "Copied" : "Copy the plan"}
+              </Button>
+            </>
+          ) : (
+            <p className="mt-1 text-body text-text-secondary">
+              {busy ? "The AI is drafting the plan from the results below." : "No plan has been drafted for this reading yet."}
+            </p>
           )}
         </div>
+      </section>
 
-        {noteOpen && (
-          <form
-            className="mt-3 border-t border-border pt-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const text = noteDraft.trim();
-              if (!text) return;
-              setNoteOpen(false);
-              readAndDraft({ date: new Date().toISOString().slice(0, 10), text });
-            }}
-          >
-            <label htmlFor="note" className="text-small font-medium">
-              Type something the client said. The model reads it with the other documents and the page updates.
-            </label>
-            <textarea
-              id="note"
-              value={noteDraft}
-              onChange={(e) => setNoteDraft(e.target.value)}
-              maxLength={NOTE_MAX}
-              rows={3}
-              placeholder="e.g. Legal cleared the claims language yesterday. We can use it again from January."
-              className="mt-1 w-full rounded-md border border-border-strong bg-surface p-2 text-body placeholder:text-text-muted"
-            />
-            <div className="mt-2 flex gap-2">
-              <Button type="submit" variant="primary" size="sm" disabled={!noteDraft.trim() || busy}>
-                Add it and read again
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setNoteOpen(false)}>
-                Cancel
-              </Button>
-            </div>
-          </form>
-        )}
-      </Card>
-
-      <div
-        className={cn(
-          "mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-2.5",
-          run.meta.source === "placeholder" ? "border-caution bg-caution-soft" : "border-border bg-surface",
-        )}
-        aria-live="polite"
-      >
-        <p className="text-small text-text">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-1" aria-live="polite">
+        <p className="text-small text-text-secondary">
           {busy ? (
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 text-text">
               <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />
               {status.step === "reading"
-                ? `The model is reading ${client.docs.length} documents. This takes up to a minute.`
-                : "Counting is done. The model is drafting the plan from the evidence."}
+                ? `The AI is reading ${client.docs.length} documents. This takes up to a minute.`
+                : "The counting is done. The AI is drafting the plan."}
             </span>
-          ) : run.meta.source === "placeholder" ? (
+          ) : byHand ? (
             <>
-              <strong className="font-semibold">This reading was written by hand, not by the model.</strong> It is the
-              answer key for the sample data. The counting on this page is real.
-              {live && !live.live && " Live runs are off here because no API key is set."}
+              <strong className="font-semibold text-text">This is a hand-written example</strong> of what the AI produces. The
+              counting is real.
+              {canRun ? " Run the AI to have it read the documents itself." : live ? " AI runs are off on this copy (no API key)." : ""}
             </>
           ) : (
             <>
-              Read by the model ({run.meta.model}){run.meta.ranAt ? ` on ${shortDate(run.meta.ranAt.slice(0, 10))}` : ""}
-              {run.meta.source === "saved" ? ". This is a saved run, shown so the page opens without a wait." : "."}
+              Read and drafted by AI ({run.meta.model}){run.meta.ranAt ? ` on ${shortDate(run.meta.ranAt.slice(0, 10))}` : ""}
+              {run.meta.source === "saved" ? ", saved so the page opens without a wait." : "."}
               {run.note ? " Includes the note you added." : ""}
             </>
           )}
         </p>
         {canRun && (
-          <Button variant="primary" size="sm" onClick={() => readAndDraft(null)} disabled={busy}>
-            {run.meta.source === "live" ? <RotateCw size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
-            {run.meta.source === "live" ? "Read again" : "Read the documents with the model"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {!noteOpen && (
+              <Button size="sm" variant="ghost" onClick={() => setNoteOpen(true)} disabled={busy}>
+                <Plus size={14} aria-hidden="true" />
+                Add a call note
+              </Button>
+            )}
+            <Button variant="primary" size="sm" onClick={() => readAndDraft(null)} disabled={busy}>
+              {byHand ? <Play size={14} aria-hidden="true" /> : <RotateCw size={14} aria-hidden="true" />}
+              {byHand ? "Run the AI" : "Run the AI again"}
+            </Button>
+          </div>
         )}
       </div>
 
+      {noteOpen && (
+        <form
+          className="mt-2 rounded-lg border border-border bg-surface p-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const text = noteDraft.trim();
+            if (!text) return;
+            setNoteOpen(false);
+            readAndDraft({ date: new Date().toISOString().slice(0, 10), text });
+          }}
+        >
+          <label htmlFor="note" className="text-small font-medium">
+            Type something the client said. The AI reads it with the other documents and the page updates.
+          </label>
+          <textarea
+            id="note"
+            value={noteDraft}
+            onChange={(e) => setNoteDraft(e.target.value)}
+            maxLength={NOTE_MAX}
+            rows={3}
+            placeholder="e.g. Legal cleared the claims language yesterday. We can use it again from January."
+            className="mt-1 w-full rounded-md border border-border-strong bg-surface p-2 text-body placeholder:text-text-muted"
+          />
+          <div className="mt-2 flex gap-2">
+            <Button type="submit" variant="primary" size="sm" disabled={!noteDraft.trim() || busy}>
+              Add it and run the AI
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setNoteOpen(false)}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      )}
+
       {status.step === "error" && (
-        <p role="alert" className="mt-3 rounded-lg border border-critical bg-critical-soft px-4 py-2.5 text-small text-critical">
+        <p role="alert" className="mt-2 rounded-lg border border-critical bg-critical-soft px-4 py-2.5 text-small text-critical">
           {status.message} What is on the page is the last reading that finished.
         </p>
       )}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="grid min-w-0 content-start gap-6">
-          <section aria-labelledby="tests-title">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <SectionTitle id="tests-title">
-                What the last round tested ({results.length} {results.length === 1 ? "bet" : "bets"})
-              </SectionTitle>
-              <p className="flex flex-wrap gap-1.5">
-                {tally.map(({ read, n }) => (
-                  <span key={read.key} className="inline-flex items-center gap-1">
-                    <span className="num text-small font-medium">{n}</span>
-                    <ReadingChip read={read} />
-                  </span>
+      <section aria-labelledby="tests-title" className="mt-8">
+        <h2 id="tests-title" className="text-title font-semibold text-text">
+          Test by test
+        </h2>
+
+        {stale && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-caution bg-caution-soft px-4 py-2.5 text-small text-text">
+            <p>
+              You made your own call after this plan was written, so {outdated.size === 1 ? "one step" : `${outdated.size} steps`}{" "}
+              below {outdated.size === 1 ? "needs" : "need"} a redraft.
+              {!canRun && " Redrafting needs the AI, which is off on this copy."}
+            </p>
+            {canRun && (
+              <Button size="sm" onClick={redraft} disabled={busy}>
+                <RotateCw size={14} aria-hidden="true" />
+                Redraft the plan
+              </Button>
+            )}
+          </div>
+        )}
+
+        <div className="mt-3 grid gap-3">
+          {tests.map(({ h, r }) => (
+            <TestRow
+              key={h.id}
+              client={client}
+              hypothesis={h}
+              result={r}
+              facts={facts}
+              items={plan ? plan.items.filter((item) => item.hypothesisId === h.id) : []}
+              outdated={outdated.has(h.id)}
+              onOpen={openSource}
+              onOverride={(o) => setOverride(h.id, o)}
+            />
+          ))}
+          {tests.length === 0 && (
+            <p className="rounded-lg border border-border bg-surface p-4 text-body text-text-secondary">
+              The reading found no tests in the briefs for this round.
+            </p>
+          )}
+        </div>
+      </section>
+
+      {asks.length > 0 && (
+        <section aria-labelledby="asks-title" className="mt-8">
+          <h2 id="asks-title" className="text-title font-semibold text-text">
+            Also in the plan, because the client asked
+          </h2>
+          <div className="mt-3 grid gap-3">
+            {asks.map((item, i) => (
+              <AskRow key={i} client={client} item={item} facts={facts} otherAds={otherAds} onOpen={openSource} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {(rules.length > 0 || (plan && plan.openQuestions.length > 0)) && (
+        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+          {rules.length > 0 && (
+            <section aria-labelledby="rules-title">
+              <h2 id="rules-title" className="text-title font-semibold text-text">
+                Rules every new ad has to follow
+              </h2>
+              <ul className="mt-3 grid gap-2 rounded-lg border border-border bg-surface p-4">
+                {rules.map((f) => (
+                  <li key={f.id} className="text-body text-text">
+                    {f.summary}{" "}
+                    <button type="button" onClick={() => openSource(f.source)} className="text-small text-accent hover:underline">
+                      Source
+                    </button>
+                  </li>
                 ))}
-              </p>
-            </div>
-            <div className="mt-3 grid gap-3">
-              {run.extraction.hypotheses.map((h, i) => {
-                const r = results.find((x) => x.hypothesisId === h.id);
-                if (!r) return null;
+              </ul>
+            </section>
+          )}
+          {plan && plan.openQuestions.length > 0 && (
+            <section aria-labelledby="questions-title">
+              <h2 id="questions-title" className="text-title font-semibold text-text">
+                Ask the client before you brief
+              </h2>
+              <ul className="mt-3 grid gap-2 rounded-lg border border-border bg-surface p-4">
+                {plan.openQuestions.map((q, i) => (
+                  <li key={i} className="text-body text-text">
+                    {q}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
+
+      <footer className="mt-10 grid gap-2 border-t border-border pt-4 text-small text-text-secondary">
+        <p>
+          <strong className="font-semibold text-text">How this page was made.</strong>{" "}
+          {byHand
+            ? `On this example a person read the ${client.docs.length} documents and drafted the plan, which is the AI's job on a live run.`
+            : `The AI read ${client.docs.length} documents and drafted the plan.`}{" "}
+          Code did the counting and checked every quote, number and step: {allChecks.length - failed.length} of {allChecks.length}{" "}
+          checks passed.{" "}
+          <Link href="/tests" className="text-accent hover:underline">
+            How this is tested
+          </Link>
+        </p>
+
+        <details>
+          <summary className="cursor-pointer text-accent hover:underline">Show the checks</summary>
+          <div className="mt-2 max-w-[640px] rounded-lg border border-border bg-surface p-4">
+            <ChecksList checks={allChecks} />
+          </div>
+        </details>
+
+        <details>
+          <summary className="cursor-pointer text-accent hover:underline">
+            Show the {client.docs.length} documents and everything pulled from them
+          </summary>
+          <div className="mt-2 grid gap-4 rounded-lg border border-border bg-surface p-4">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {client.docs.map((d) => {
+                const Icon = d.kind === "call_note" ? Phone : FileText;
                 return (
-                  <VerdictCard
-                    key={h.id}
-                    index={i}
-                    client={client}
-                    hypothesis={h}
-                    result={r}
-                    facts={run.extraction.facts}
-                    onOpen={openSource}
-                    onOverride={(o) => setOverride(h.id, o)}
-                  />
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => setSource({ docId: d.id, quote: "" })}
+                    className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-small text-text-secondary hover:bg-surface-muted"
+                  >
+                    <Icon size={13} aria-hidden="true" />
+                    {d.title}, {shortDate(d.date)}
+                  </button>
                 );
               })}
-              {results.length === 0 && (
-                <Card>
-                  <p className="text-body text-text-secondary">The reading found no bets in the briefs for this round.</p>
-                </Card>
-              )}
             </div>
-          </section>
 
-          <FactsPanel client={client} facts={run.extraction.facts} onOpen={openSource} />
-          <OtherAds client={client} ads={otherAds} />
-        </div>
+            {FACT_ORDER.map((kind) => {
+              const group = facts.filter((f) => f.kind === kind);
+              if (group.length === 0) return null;
+              return (
+                <div key={kind}>
+                  <h3 className="text-small font-semibold text-text">{FACT_GROUP_TITLE[kind]}</h3>
+                  <ul className="mt-2 grid gap-3">
+                    {group.map((f) => (
+                      <li key={f.id} className="grid gap-1.5 sm:grid-cols-2 sm:gap-3">
+                        <div>
+                          <p className="text-small text-text">{f.summary}</p>
+                          <p className="text-small text-text-secondary">{f.why}</p>
+                        </div>
+                        <Quote client={client} source={f.source} onOpen={openSource} className="self-start" />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
 
-        <div className="min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
-          <PlanPanel
-            client={client}
-            extraction={run.extraction}
-            results={results}
-            plan={enforced?.plan ?? null}
-            checks={allChecks}
-            meta={run.meta}
-            stale={stale}
-            canRun={canRun}
-            busy={busy}
-            onRedraft={redraft}
-            onOpen={openSource}
-          />
-        </div>
-      </div>
+            {otherAds.length > 0 && (
+              <div>
+                <h3 className="text-small font-semibold text-text">Ads that ran outside any test</h3>
+                <ul className="mt-2 grid gap-1 text-small text-text">
+                  {otherAds.map((s) => (
+                    <li key={s.adIds.join()}>{adSentence(s, client.targetCpa)}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </details>
+      </footer>
 
       <SourceDrawer client={client} source={source} onClose={closeSource} />
     </div>

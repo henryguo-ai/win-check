@@ -85,7 +85,7 @@ export function TestsTable({
             caught.{" "}
             {run ? (
               <>
-                Model reading ({run.label}):{" "}
+                AI reading ({run.label}):{" "}
                 <span className="font-medium text-text tabular-nums">
                   {runPassed} of {run.results.length}
                 </span>{" "}
@@ -96,14 +96,14 @@ export function TestsTable({
                 quotes word for word.
               </>
             ) : (
-              "Model reading: not run yet."
+              "AI reading: not run yet."
             )}
           </p>
         </div>
         {live && (
           <Button size="sm" onClick={runModel} disabled={state.busy}>
             {state.busy ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
-            {state.busy ? "The model is reading" : "Run the model on this client"}
+            {state.busy ? "The AI is reading" : "Run the AI on this client"}
           </Button>
         )}
       </div>
@@ -120,7 +120,7 @@ export function TestsTable({
             <th scope="col" className="w-[22%] px-3 py-1.5 font-medium">The mistake it invites</th>
             <th scope="col" className="w-[20%] px-3 py-1.5 font-medium">What the tool should say</th>
             <th scope="col" className="w-[10%] px-3 py-1.5 font-medium">Counting</th>
-            <th scope="col" className="py-1.5 pl-3 font-medium">Model reading</th>
+            <th scope="col" className="py-1.5 pl-3 font-medium">AI reading</th>
           </tr>
         </thead>
         <tbody>

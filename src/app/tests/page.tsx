@@ -10,11 +10,11 @@ import { SAVED } from "@/data/saved";
 export const metadata: Metadata = { title: "How Next Round is tested" };
 
 const CHECKS = [
-  ["Quotes", "Every quote the model gives is searched for in the document it cites. A paraphrase fails."],
-  ["References", "Every ad and test the model points at has to exist in the data."],
+  ["Quotes", "Every quote the AI gives is searched for in the document it cites. A paraphrase fails."],
+  ["References", "Every ad and test the AI points at has to exist in the data."],
   ["Sides", "Every test needs two sides, with no ad on both."],
   ["Dates", "Dates on promotions, stockouts and tracking faults have to be real dates in the right order."],
-  ["Actions", "Each line of the plan may only use an action the evidence allows. Anything else is changed and marked."],
+  ["Actions", "Each line of the plan may only use a step the evidence allows. Anything else is changed and marked."],
   ["Coverage", "Every test from the last round gets a decision in the plan."],
   ["Budget", "The plan cannot use more ads than the team can make."],
   ["Numbers", "Every dollar figure, percentage and count in the plan has to appear in the results or the documents."],
@@ -22,7 +22,7 @@ const CHECKS = [
 
 export default function TestsPage() {
   return (
-    <main className="mx-auto max-w-[1320px] px-4 pt-6 pb-16 sm:px-6">
+    <main className="mx-auto max-w-[1120px] px-4 pt-6 pb-16 sm:px-6">
       <Link href="/" className="text-small text-accent hover:underline">
         Back to the tool
       </Link>
@@ -36,9 +36,9 @@ export default function TestsPage() {
         <p>
           Two things are tested apart, because they fail in different ways. <strong className="font-semibold text-text">Counting</strong>{" "}
           is code: given a correct reading of the documents, does it reach the right verdict? That runs against a
-          hand-written answer key. <strong className="font-semibold text-text">Reading</strong> is the model: does it
+          hand-written answer key. <strong className="font-semibold text-text">Reading</strong> is the AI: does it
           find the same tests, put the same ads on each side, and pull the same rules and dates out of the call notes?
-          That runs the model, then pushes what it read through the same counting code.
+          That runs the AI, then pushes what it read through the same counting code.
         </p>
       </div>
 
@@ -55,7 +55,7 @@ export default function TestsPage() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section aria-labelledby="checks-title">
-          <SectionTitle id="checks-title">Checks that run on every model output</SectionTitle>
+          <SectionTitle id="checks-title">Checks that run on everything the AI returns</SectionTitle>
           <Card className="mt-3">
             <dl className="grid gap-2 text-small">
               {CHECKS.map(([name, what]) => (

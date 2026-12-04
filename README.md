@@ -2,6 +2,8 @@
 
 A prototype for creative strategists at a performance ad agency. Before you write the next brief, it tells you what the last round of ads proved and what only looks proven, then drafts a plan for the next round that is tied to that evidence.
 
+The page is built to be read in one pass. Two sentences at the top say what the round proved and what to make next. Under them there is one row per test: what happened on the left, what to do about it on the right. The numbers, the quotes and the checks sit behind "See the evidence".
+
 All data in the app is sample data. The brands, people and numbers are made up.
 
 ## The problem
@@ -23,9 +25,9 @@ One step of the workflow, done properly: reading the last round before planning 
 1. **The model reads** the briefs and call notes. It pulls out the bets the round made, which ads were on each side, and what the client said since: rules, outside events, asks, beliefs. Every item carries a word-for-word quote. The model is not shown any performance numbers at this step, so it cannot match ads to tests by which ones did well.
 2. **Code counts.** For each bet it compares the two sides with an exact test, gives a likely range for cost per purchase, and flags what makes a result unsafe to read: too few purchases, a second variable that changed, different flight dates, uneven exposure to a promotion, a client rule on the winner. From that it works out which actions the evidence allows.
 3. **The model drafts** a plan from that evidence sheet. Code then checks the draft: every action has to be one the evidence allows, every number has to appear in the results or the documents, and the plan has to fit the number of ads the team can make. Anything else is changed and marked.
-4. **The strategist decides.** They can open any quote in its document, overrule any verdict with a reason, and copy the plan out.
+4. **The strategist decides.** They can open any quote in its document, make their own call on any test with a reason, and copy the plan out.
 
-"Can't tell yet" is a first-class answer. For a new client with two weeks of data, the right output is that nothing is proven and what it would take to know.
+Every test gets one of four verdicts: proven, proven but blocked (a client rule covers the winner), not proven yet, or no difference. "Not proven yet" is a first-class answer. For a new client with two weeks of data, the right output is that nothing is proven and what it would take to know.
 
 ## Run it
 
@@ -58,7 +60,9 @@ Open `/tests` in the app. Each sample client has situations planted in it that a
 | `src/lib/checks.ts` | Checks on every model output, and repairs |
 | `src/lib/prompts.ts` | The two prompts |
 | `src/lib/server/model.ts` | The only file that calls the model |
-| `src/components/` | The interface |
+| `src/lib/words.ts` | Every sentence the page writes from the numbers |
+| `src/components/workbench.tsx` | The page: summary, rows, rules, footer |
+| `src/components/finding-row.tsx` | One row: what happened, what to do next, the evidence behind it |
 | `DESIGN.md` | Colours, type, spacing and component rules the interface follows |
 
 ## Known gaps
@@ -68,4 +72,5 @@ Open `/tests` in the app. Each sample client has situations planted in it that a
 - The plan's wording is checked for numbers and actions. Whether a strategist would sign it is judged by reading it.
 - Purchases are treated as independent events and spend as evenly paced across a flight. Good enough to separate "clearly real" from "clearly thin", not a substitute for a proper incrementality read.
 - No sign-in. The rate limit on live runs is per server instance.
-- The interface components are hand-written in the shadcn structure. No dark theme, no layout below 640px.
+- The interface components are hand-written in the shadcn structure. No dark theme. Below 640px the page stacks and the numbers table scrolls sideways.
+- When you make your own call on a test, the matching step of the plan is marked as needing a redraft. The redraft needs a live model run.
