@@ -16,7 +16,7 @@ A strategist plans the next round from three things: last round's performance nu
 - the ad that won uses a line the client's lawyers pulled a week later
 - the client's strong opinion gets treated as a result
 
-The agency is paid only on ads that beat the client's target, so a round built on any of these costs real money.
+The agency in the sample is paid for performance, so a round built on any of these costs it real money.
 
 ## What the prototype does
 
