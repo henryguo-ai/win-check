@@ -219,7 +219,7 @@ export function Workbench({
           </span>
         </div>
         <p className="mt-1 text-body text-text-secondary">
-          Tells a creative strategist which of last round&apos;s ad wins are real, then drafts the next round from them.
+          For one task: deciding what to make next. It checks which of last round&apos;s ad wins are real, then drafts the next round from them.
         </p>
       </header>
 
