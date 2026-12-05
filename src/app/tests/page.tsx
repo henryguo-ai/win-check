@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { TestsTable } from "@/components/tests-table";
+import { TestsBoard } from "@/components/tests-board";
 import { Card, SectionTitle } from "@/components/ui/card";
-import { CLIENTS } from "@/data/clients";
-import { evaluate, PLANTED } from "@/data/expected";
-import { REFERENCE } from "@/data/reference";
-import { SAVED } from "@/data/saved";
+import { EXAM_CLIENT_ID, PLANTED, RUNS_PER_CASE } from "@/data/expected";
 
 export const metadata: Metadata = { title: "How Win Check is tested" };
 
@@ -20,19 +17,9 @@ const CHECKS = [
   ["Numbers", "Every dollar figure, percentage and count in the plan has to appear in the results or the documents."],
 ];
 
-export default function TestsPage() {
-  const caught = (rows: { outcome: { pass: boolean } }[]) => rows.filter((r) => r.outcome.pass).length;
-  const keyCaught = CLIENTS.reduce(
-    (n, c) => n + caught(evaluate(c, REFERENCE[c.id])),
-    0,
-  );
-  const savedClients = CLIENTS.filter((c) => SAVED[c.id]);
-  const savedTotal = savedClients.reduce((n, c) => n + PLANTED.filter((p) => p.clientId === c.id).length, 0);
-  const savedCaught = savedClients.reduce(
-    (n, c) => n + caught(evaluate(c, SAVED[c.id].extraction)),
-    0,
-  );
+const EXAM_CASES = PLANTED.filter((p) => p.clientId === EXAM_CLIENT_ID).length;
 
+export default function TestsPage() {
   return (
     <main className="mx-auto max-w-[1120px] px-4 pt-6 pb-16 sm:px-6">
       <Link href="/" className="text-small text-accent hover:underline">
@@ -40,46 +27,34 @@ export default function TestsPage() {
       </Link>
       <h1 className="mt-2 text-display font-semibold tracking-[-0.01em]">How this is tested</h1>
       <p className="mt-2 max-w-[760px] text-body text-text">
-        <span className="font-semibold tabular-nums">
-          {keyCaught} of {PLANTED.length}
-        </span>{" "}
-        planted traps caught by the counting code, given a correct reading.{" "}
-        {savedTotal > 0 ? (
-          <>
-            <span className="font-semibold tabular-nums">
-              {savedCaught} of {savedTotal}
-            </span>{" "}
-            caught by the AI&apos;s own reading on its last saved run.
-          </>
-        ) : (
-          "The AI's own reading has not been run on this copy yet."
-        )}
+        {PLANTED.length} cases with known answers are planted in the sample data. The AI is scored on them, {RUNS_PER_CASE}{" "}
+        runs each.
       </p>
-      <div className="mt-2 grid max-w-[760px] gap-2 text-body text-text-secondary">
-        <p>
-          The sample data is not random. Each of the three clients has situations planted in it that a quick reading gets
-          wrong: a winner the client&apos;s lawyers banned a week later, a result that rode a promotion, a &quot;2x
-          win&quot; on 16 purchases. There are {PLANTED.length} of them. The tool passes only if it catches every one.
-        </p>
-        <p>
-          Two things are tested apart, because they fail in different ways. <strong className="font-semibold text-text">Counting</strong>{" "}
-          is code: given a correct reading of the documents, does it reach the right verdict? That runs against a
-          hand-written answer key. <strong className="font-semibold text-text">Reading</strong> is the AI: does it
-          find the same tests, put the same ads on each side, and pull the same rules and dates out of the call notes?
-          That runs the AI, then pushes what it read through the same counting code.
-        </p>
-      </div>
 
-      <div className="mt-6 grid gap-3">
-        {CLIENTS.map((c) => (
-          <TestsTable
-            key={c.id}
-            client={c}
-            reference={REFERENCE[c.id]}
-            saved={SAVED[c.id] ? { extraction: SAVED[c.id].extraction, model: SAVED[c.id].meta.model } : null}
-          />
-        ))}
-      </div>
+      <TestsBoard>
+        <div className="mt-4 grid max-w-[760px] gap-2 text-body text-text-secondary">
+          <p>
+            Some cases are wins that are not real: a &quot;2x win&quot; on 16 purchases, a result that rode a promotion, a
+            winner the client&apos;s lawyers banned a week later. Others are real wins the tool must not throw out. A case
+            is right only if the verdict, the next step and the reason all match the answer.
+          </p>
+          <p>
+            <strong className="font-semibold text-text">Practice and exam.</strong> I wrote the cases, so a prompt adjusted
+            until it passes them proves little. On two clients I practice: change the prompt, run again, keep the change
+            only if the score goes up. The third client is the exam. It is run after the prompt stops changing, and it is
+            the score that counts. The bar is every exam case right.
+          </p>
+          <p>
+            <strong className="font-semibold text-text">{RUNS_PER_CASE} runs.</strong> The AI can read the same call notes
+            differently on two runs. Each case is run {RUNS_PER_CASE} times and counts only if it is right every time.
+          </p>
+          <p>
+            <strong className="font-semibold text-text">Code only.</strong> The last number has no AI in it. The code is
+            handed a correct reading of the documents and has to reach the right verdict. It shows the arithmetic and the
+            rules work. It says nothing about how well the AI reads.
+          </p>
+        </div>
+      </TestsBoard>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section aria-labelledby="checks-title">
@@ -100,14 +75,23 @@ export default function TestsPage() {
           <SectionTitle id="gaps-title">What is not tested yet</SectionTitle>
           <Card className="mt-3">
             <ul className="grid list-disc gap-1.5 pl-4 text-small text-text-secondary">
-              <li>Three clients is a small test set. It shows the method, not a pass rate anyone should quote.</li>
+              <li>
+                {PLANTED.length} cases is a small test set, and the exam is {EXAM_CASES} of them. It shows the
+                method, not a pass rate anyone should quote.
+              </li>
+              <li>
+                I wrote the cases and the answers. Nobody at an agency has checked that these are the mistakes that
+                cost them.
+              </li>
+              <li>
+                {RUNS_PER_CASE} runs catch a reading that flips. They do not say how often it flips over a hundred runs.
+              </li>
               <li>
                 The plan&apos;s wording is checked for numbers and allowed actions. Whether it is a plan a strategist
                 would sign is still judged by reading it.
               </li>
-              <li>The same client run twice can read slightly differently. Run-to-run variation has not been measured.</li>
               <li>Real briefs and call notes are messier than these. The sample was written to be realistic, not copied from a client.</li>
-              <li>The counting code has its own 13 unit tests, run with npm test. They are not shown on this page.</li>
+              <li>The code has its own 15 unit tests, run with npm test. They are not shown on this page.</li>
             </ul>
           </Card>
         </section>

@@ -34,7 +34,7 @@ Every test gets one of four verdicts: proven, proven but blocked (a client rule 
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # 13 tests on the counting code and the checks
+npm test           # 15 tests on the code and the checks
 ```
 
 Without an API key the app shows a hand-written answer key for each sample client and says so on the page. The counting, flags and checks are real either way.
@@ -43,12 +43,16 @@ For live model runs, set `ANTHROPIC_API_KEY` in the environment (on Vercel: Proj
 
 ## How it is tested
 
-Open `/tests` in the app. Each sample client has situations planted in it that a quick reading gets wrong. There are 17. Two things are tested apart:
+Open `/tests` in the app. The sample data has 17 cases planted in it with known answers. Some are wins that are not real. Others are real wins the tool must not throw out. Two things are tested apart:
 
-- **Counting** (code): run against the hand-written answer key. `npm test` covers this plus the statistics and the guardrails.
-- **Reading** (model): run the model, then push what it read through the same counting code. From the page with a key set, or `npx tsx scripts/eval.ts 3` for three runs per client.
+- **Code only**: the code is handed a correct reading of the documents (a hand-written answer key) and has to reach the right verdict. `npm test` covers this plus the statistics and the guardrails. No AI is involved.
+- **AI**: the model reads the briefs and call notes, and what it read goes through the same code. From the page with a key set, press "Run the AI 3 times" on a client, or run `npx tsx scripts/eval.ts practice` and `npx tsx scripts/eval.ts exam`.
 
-I wrote the cases, so a prompt tuned on them will score high. Northpeak and Hush are the two clients used for tuning. Daily Crunch is held back and run once, after tuning stops. Its five cases are three false wins to catch, one real win to keep and one outside event that must not be over-flagged. The first prompt draft was written with all three clients in view, so the held-back score only covers changes made after that. Each case runs three times and counts only if it passes all three.
+**Practice and exam.** I wrote the cases, so a prompt adjusted until it passes them proves little. Northpeak and Hush (12 cases) are practice: change the prompt, run again, keep the change only if the score goes up. Daily Crunch (5 cases) is the exam. It is run after the prompt stops changing, and it is the score that counts. Its five cases are three false wins to catch, one real win to keep and one outside event that must not be over-flagged. The bar is every exam case right.
+
+**Three runs.** The model can read the same call notes differently on two runs. Each case runs three times and counts only if it is right all three.
+
+**Limits.** The first prompt draft was written with all three clients in view, so the exam only covers changes made after that. Five cases is a small exam.
 
 ## Where things are
 
@@ -56,7 +60,7 @@ I wrote the cases, so a prompt tuned on them will score high. Northpeak and Hush
 | --- | --- |
 | `src/data/clients.ts` | The three sample clients: ads, briefs, call notes |
 | `src/data/reference.ts` | Hand-written answer key for each client |
-| `src/data/expected.ts` | The planted situations and how each is judged |
+| `src/data/expected.ts` | The 17 cases, how each is judged, which client is the exam |
 | `src/lib/stats.ts` | Exact binomial test, ranges, sizing a retest |
 | `src/lib/analysis.ts` | Flags and the actions the evidence allows |
 | `src/lib/checks.ts` | Checks on every model output, and repairs |

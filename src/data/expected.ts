@@ -248,3 +248,40 @@ export function evaluate(client: Client, ex: Extraction): PlantedResult[] {
     outcome: planted.run({ client, ex, results }),
   }));
 }
+
+// ---------- practice and exam ----------
+
+// I wrote the cases, so a prompt adjusted until it passes them proves little.
+// One client is kept out of that loop and run after the prompt stops changing.
+export const EXAM_CLIENT_ID = "daily-crunch";
+
+// The AI can read the same documents differently on two runs. A case counts
+// only if it comes out right on every one of this many runs.
+export const RUNS_PER_CASE = 3;
+
+export type CaseTally = {
+  planted: Planted;
+  /** How many runs came out right. */
+  right: number;
+  runs: number;
+  /** What the first wrong run said. */
+  firstMiss: string | null;
+  /** Right on every run, with the full number of runs done. */
+  counts: boolean;
+};
+
+/** Scores several readings of one client, case by case. */
+export function tally(client: Client, readings: Extraction[]): CaseTally[] {
+  const perRun = readings.map((ex) => evaluate(client, ex));
+  return PLANTED.filter((p) => p.clientId === client.id).map((planted, i) => {
+    const outcomes = perRun.map((run) => run[i].outcome);
+    const right = outcomes.filter((o) => o.pass).length;
+    return {
+      planted,
+      right,
+      runs: outcomes.length,
+      firstMiss: outcomes.find((o) => !o.pass)?.got ?? null,
+      counts: outcomes.length >= RUNS_PER_CASE && right === outcomes.length,
+    };
+  });
+}

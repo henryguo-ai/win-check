@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { CLIENTS, getClient } from "../src/data/clients";
-import { evaluate } from "../src/data/expected";
+import { evaluate, EXAM_CLIENT_ID, PLANTED, RUNS_PER_CASE, tally } from "../src/data/expected";
 import { REFERENCE } from "../src/data/reference";
 import { REFERENCE_PLANS } from "../src/data/reference-plans";
 import { analyze, findConfounds, shareInWindow } from "../src/lib/analysis";
@@ -112,4 +112,30 @@ test("a strategist can overrule the statistics but not the client's legal team",
   });
   assert.deepEqual(results.find((r) => r.hypothesisId === "h3")!.allowedActions, ["rework", "stop"]);
   assert.deepEqual(results.find((r) => r.hypothesisId === "h1")!.allowedActions, ["retest", "stop"]);
+});
+
+test("a case counts only when it is right on every one of the three runs", () => {
+  const np = getClient("northpeak")!;
+  const good = REFERENCE.northpeak;
+  // A reading that lost every test: each case that depends on a test comes out wrong.
+  const bad = { ...good, hypotheses: [] };
+
+  const allGood = tally(np, [good, good, good]);
+  assert.equal(allGood.filter((c) => c.counts).length, allGood.length);
+
+  const oneBad = tally(np, [good, bad, good]);
+  const concept = oneBad.find((c) => c.planted.id === "np-concept")!;
+  assert.equal(concept.right, 2);
+  assert.equal(concept.counts, false);
+  assert.ok(concept.firstMiss);
+
+  // Right twice is not enough runs to count.
+  assert.equal(tally(np, [good, good]).some((c) => c.counts), false);
+  assert.equal(RUNS_PER_CASE, 3);
+});
+
+test("the exam client holds 5 of the 17 cases and practice holds 12", () => {
+  const exam = PLANTED.filter((p) => p.clientId === EXAM_CLIENT_ID).length;
+  assert.equal(exam, 5);
+  assert.equal(PLANTED.length - exam, 12);
 });
