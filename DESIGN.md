@@ -1,6 +1,6 @@
 ---
 version: alpha
-name: Next Round
+name: Win Check
 description: A working tool for creative strategists. Reads like a one-page memo, not a dashboard.
 colors:
   primary: "#1757AC"
@@ -175,7 +175,7 @@ components:
 
 ## Overview
 
-Next Round is used by a creative strategist on planning morning, with last round's
+Win Check is used by a creative strategist on planning morning, with last round's
 results open in another tab. They come with one question: what do I make next, and
 why. The page answers it as one list. Each line is a number of ads, what to make,
 and the one reason for it. Everything that backs a line up stays shut until someone

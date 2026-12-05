@@ -7,7 +7,7 @@ import { evaluate, PLANTED } from "@/data/expected";
 import { REFERENCE } from "@/data/reference";
 import { SAVED } from "@/data/saved";
 
-export const metadata: Metadata = { title: "How Next Round is tested" };
+export const metadata: Metadata = { title: "How Win Check is tested" };
 
 const CHECKS = [
   ["Quotes", "Every quote the AI gives is searched for in the document it cites. A paraphrase fails."],

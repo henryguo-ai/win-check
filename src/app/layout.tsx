@@ -4,7 +4,7 @@ import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Next Round: what the last round proved",
+  title: "Win Check: which of last round's wins are real",
   description:
     "Prototype. Reads a client's last test round, briefs and call notes, and separates what is proven from what only looks proven before the next brief is written.",
 };

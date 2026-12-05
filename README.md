@@ -1,4 +1,4 @@
-# Next Round
+# Win Check
 
 A prototype for one task at a performance ad agency: deciding what to make next. Before the next brief is written, it tells you what the last round of ads proved and what only looks proven, then drafts a plan for the next round that is tied to that evidence. The person who uses it is the creative strategist who writes that brief.
 
@@ -47,6 +47,8 @@ Open `/tests` in the app. Each sample client has situations planted in it that a
 
 - **Counting** (code): run against the hand-written answer key. `npm test` covers this plus the statistics and the guardrails.
 - **Reading** (model): run the model, then push what it read through the same counting code. From the page with a key set, or `npx tsx scripts/eval.ts 3` for three runs per client.
+
+I wrote the cases, so a prompt tuned on them will score high. Northpeak and Hush are the two clients used for tuning. Daily Crunch is held back and run once, after tuning stops. Its five cases are three false wins to catch, one real win to keep and one outside event that must not be over-flagged. The first prompt draft was written with all three clients in view, so the held-back score only covers changes made after that. Each case runs three times and counts only if it passes all three.
 
 ## Where things are
 

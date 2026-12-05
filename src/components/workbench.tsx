@@ -213,7 +213,7 @@ export function Workbench({
     <div className="mx-auto max-w-[960px] px-4 pt-6 pb-16 sm:px-6">
       <header>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <h1 className="text-display font-semibold tracking-[-0.01em]">Next Round</h1>
+          <h1 className="text-display font-semibold tracking-[-0.01em]">Win Check</h1>
           <span className="rounded-full bg-surface-muted px-2.5 py-1 text-label font-medium text-text-secondary">
             Sample data. The brands, people and numbers are made up.
           </span>
