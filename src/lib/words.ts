@@ -289,8 +289,14 @@ export function finding(r: HypothesisResult, h: Hypothesis | undefined, facts: C
   let reason = "";
   switch (read.key) {
     case "thin": {
-      const need = r.morePurchasesNeeded !== null ? total + r.morePurchasesNeeded : null;
-      reason = need !== null ? `It takes about ${int(need)} to tell a real gap from luck.` : "That is too few to tell a real gap from luck.";
+      // Say what a real answer costs, on the row, so "test again" comes with a price.
+      if (r.morePurchasesNeeded !== null && r.sizedForRatio !== null) {
+        const gap = r.sizedForRatio >= 1.99 ? "a 2x gap" : `a ${pct(r.sizedForRatio - 1)} gap`;
+        const spend = r.moreSpendNeeded !== null ? `, roughly ${money(r.moreSpendNeeded)} of spend,` : "";
+        reason = `It takes about ${int(r.morePurchasesNeeded)} more purchases${spend} to tell ${gap} from luck.`;
+      } else {
+        reason = "That is too few to tell a real gap from luck.";
+      }
       break;
     }
     case "same":

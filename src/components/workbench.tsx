@@ -34,7 +34,7 @@ const FACT_ORDER: ClientFact["kind"][] = ["constraint", "context_event", "reques
 /** The three things the tool does, shown once at the top so a first-time reader knows what they are looking at. */
 const STEPS = [
   { title: "Reads last round", text: "The ad results, the briefs and the client call notes." },
-  { title: "Checks every win", text: "Enough purchases? A fair comparison? Still allowed by the client?" },
+  { title: "Checks every win", text: "Enough purchases? A fair test? Still allowed by the client?" },
   { title: "Plans the next round", text: "What to make, with the reason for each line." },
 ];
 
@@ -210,7 +210,7 @@ export function Workbench({
   const alarm = failed.length > 0 && !stale;
 
   return (
-    <div className="mx-auto max-w-[960px] px-4 pt-6 pb-16 sm:px-6">
+    <main className="mx-auto max-w-[960px] px-4 pt-6 pb-16 sm:px-6">
       <header>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <h1 className="text-display font-semibold tracking-[-0.01em]">Win Check</h1>
@@ -563,6 +563,6 @@ export function Workbench({
       </footer>
 
       <SourceDrawer client={client} source={source} onClose={closeSource} />
-    </div>
+    </main>
   );
 }
