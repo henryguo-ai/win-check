@@ -89,10 +89,10 @@ export function TestsTable({
   const num = "font-medium text-text tabular-nums";
 
   return (
-    <Card className="overflow-x-auto">
+    <Card className="overflow-x-auto p-5 shadow-[0_1px_2px_rgba(29,33,41,0.04)]">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-[420px]">
-          <h3 className="text-title font-semibold">{client.name}</h3>
+          <h3 className="text-title font-medium tracking-[-0.01em]">{client.name}</h3>
           <p className="text-small text-text-secondary">
             {client.stage}. Code only, given the answers:{" "}
             <span className={num}>

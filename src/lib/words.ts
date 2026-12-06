@@ -182,6 +182,24 @@ function computedReading(r: HypothesisResult): Reading {
   };
 }
 
+export type CheckState = "pass" | "fail" | "na";
+
+/** The three checks every test goes through, in the order the page names them. */
+export const CHECK_NAMES = ["Enough purchases", "A fair test", "Still allowed"] as const;
+
+/**
+ * How one test did on each of the three checks. "na" means the check has
+ * nothing to look at: with no winner, there is nothing to ban.
+ */
+export function checksFor(r: HypothesisResult): [CheckState, CheckState, CheckState] {
+  if (r.verdict === "not_testable") return ["na", "na", "na"];
+  const enough: CheckState = r.verdict === "too_thin" ? "fail" : "pass";
+  const fair: CheckState = hasFlag(r, "confounded_design", "uneven_context", "different_dates") ? "fail" : "pass";
+  const hasWinner = r.verdict === "supported" || r.verdict === "contradicted";
+  const allowed: CheckState = !hasWinner ? "na" : hasFlag(r, "constraint_on_winner") ? "fail" : "pass";
+  return [enough, fair, allowed];
+}
+
 /** The order the page lists tests in: what you can build on first, what to leave alone last. */
 const ORDER: Record<Reading["key"], number> = {
   held_up: 0,
@@ -260,8 +278,10 @@ export const FLAG_TITLE: Record<Flag["type"], string> = {
 export type Finding = {
   /** What happened, naming both sides. */
   headline: string;
-  /** The two costs and the purchases they rest on. */
-  numbers: string;
+  /** The two costs, winner first. Null when a side has no purchases. */
+  pair: string | null;
+  /** What the costs rest on. */
+  basis: string;
   /** The one thing that decides the verdict. */
   reason: string;
 };
@@ -273,14 +293,12 @@ export function finding(r: HypothesisResult, h: Hypothesis | undefined, facts: C
   const first = r.winner === "b" ? r.b : r.a;
   const second = r.winner === "b" ? r.a : r.b;
 
-  const numbers =
-    first.cpa !== null && second.cpa !== null
-      ? `${money(first.cpa)} vs ${money(second.cpa)} per purchase, on ${int(total)} purchases.`
-      : total === 0
-        ? "No purchases yet."
-        : `${int(total)} ${total === 1 ? "purchase" : "purchases"} so far.`;
+  const hasPair = first.cpa !== null && second.cpa !== null;
+  const pair = hasPair ? `${money(first.cpa!)} vs ${money(second.cpa!)}` : null;
+  const count = `${int(total)} ${total === 1 ? "purchase" : "purchases"}`;
+  const basis = hasPair ? `per purchase, on ${count}` : total === 0 ? "No purchases yet" : `${count} so far`;
 
-  if (r.override) return { headline: read.headline, numbers, reason: `Your reason: ${r.override.reason}` };
+  if (r.override) return { headline: read.headline, pair, basis, reason: `Your reason: ${r.override.reason}` };
 
   const factOf = (flag: Flag | undefined) =>
     flag && "factId" in flag ? facts.find((f) => f.id === flag.factId) : undefined;
@@ -325,36 +343,44 @@ export function finding(r: HypothesisResult, h: Hypothesis | undefined, facts: C
     default:
       reason = "";
   }
-  return { headline: read.headline, numbers, reason };
+  return { headline: read.headline, pair, basis, reason };
 }
 
-/** One sentence for the top of the page: how many tests, and how many of them can be built on. */
-export function summarySentence(roundLabel: string, results: HypothesisResult[]): string {
+/** The page's one-line answer: how many of last round's tests gave a win that can be built on. */
+export function headlineSentence(results: HypothesisResult[]): string {
   const n = results.length;
-  if (n === 0) return `No tests were found in the briefs for ${roundLabel}.`;
+  if (n === 0) return "No tests were found in the briefs for this round.";
+  const proven = results.filter((r) => ["held_up", "other_way"].includes(reading(r).key)).length;
+  if (proven === 0) return n === 1 ? "The one test gave no win you can build on yet." : `None of the ${n} tests gave a win you can build on yet.`;
+  return `${proven} of ${n} ${n === 1 ? "test" : "tests"} gave a win you can build on.`;
+}
 
+export type VerdictCount = { label: string; tone: Tone; count: number; meaning: string };
+
+/** How last round's tests split by verdict. The four main verdicts always show, even at zero. */
+export function verdictCounts(results: HypothesisResult[]): VerdictCount[] {
   const count = (...keys: Reading["key"][]) => results.filter((r) => keys.includes(reading(r).key)).length;
-  const proven = count("held_up", "other_way");
-  const blocked = count("blocked");
-  const unproven = count("thin", "not_clean");
-  const same = count("same");
-  const untestable = count("untestable");
-  const yours = count("overruled");
-
-  const opening = `${roundLabel} ran ${n} ${n === 1 ? "test" : "tests"}.`;
-  if (unproven === n) return `${opening} ${n === 1 ? "It is not" : "None is"} proven yet.`;
-
-  const parts = [
-    proven > 0 ? `${proven} ${proven === 1 ? "is" : "are"} proven` : "",
-    blocked > 0 ? `${blocked} won but can't be reused as ${blocked === 1 ? "it is" : "they are"}` : "",
-    unproven > 0 ? `${unproven} ${unproven === 1 ? "isn't" : "aren't"} proven yet` : "",
-    same > 0 ? `${same} showed no difference` : "",
-    untestable > 0 ? `${untestable} couldn't be tested` : "",
-    yours > 0 ? `${yours} ${yours === 1 ? "is" : "are"} your call` : "",
-  ].filter(Boolean);
-
-  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
-  return `${opening} ${proven === 0 ? "None is proven: " : ""}${list}.`;
+  const main: VerdictCount[] = [
+    { label: "Proven", tone: "good", count: count("held_up", "other_way"), meaning: "Passed all three checks. Build on it." },
+    {
+      label: "Proven, but blocked",
+      tone: "serious",
+      count: count("blocked"),
+      meaning: "A real win the client no longer allows as it is.",
+    },
+    {
+      label: "Not proven yet",
+      tone: "caution",
+      count: count("thin", "not_clean"),
+      meaning: "Too few purchases, or not a fair test.",
+    },
+    { label: "No difference", tone: "neutral", count: count("same"), meaning: "Enough data to say the two are level." },
+  ];
+  const extra: VerdictCount[] = [
+    { label: "Your call", tone: "neutral" as Tone, count: count("overruled"), meaning: "You overruled the tool, with a reason." },
+    { label: "Can't be tested", tone: "neutral" as Tone, count: count("untestable"), meaning: "One side has no ads or no spend." },
+  ].filter((v) => v.count > 0);
+  return [...main, ...extra];
 }
 
 export const FACT_KIND_LABEL: Record<ClientFact["kind"], string> = {

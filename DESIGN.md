@@ -3,19 +3,19 @@ version: alpha
 name: Win Check
 description: A working tool for creative strategists. Reads like a one-page memo, not a dashboard.
 colors:
-  primary: "#1757AC"
-  background: "#FAFAF9"
+  primary: "#3359B5"
+  background: "#FFFFFF"
   surface: "#FFFFFF"
-  surface-muted: "#F5F5F4"
-  border: "#E7E5E4"
-  border-strong: "#D6D3D1"
-  text: "#1C1917"
-  text-secondary: "#57534E"
-  text-muted: "#6B645F"
-  accent: "#1757AC"
-  accent-hover: "#0F4A96"
+  surface-muted: "#F6F8F9"
+  border: "#E4E6EB"
+  border-strong: "#C9CDD4"
+  text: "#1D2129"
+  text-secondary: "#4E5969"
+  text-muted: "#667085"
+  accent: "#3359B5"
+  accent-hover: "#27489A"
   on-accent: "#FFFFFF"
-  accent-soft: "#E8F1FC"
+  accent-soft: "#EBEFF9"
   good: "#006C10"
   good-soft: "#E7F6E9"
   caution: "#7A5200"
@@ -24,51 +24,58 @@ colors:
   serious-soft: "#FDEBE1"
   critical: "#B42324"
   critical-soft: "#FDECEC"
-  mark: "#257DE0"
-  mark-soft: "#CCE3FD"
+  mark: "#3359B5"
+  mark-soft: "#C9D6F2"
   highlight: "#FFF1A8"
 typography:
+  hero:
+    fontFamily: Inter
+    fontSize: 2.5rem
+    fontWeight: 400
+    lineHeight: 2.75rem
+    letterSpacing: -0.025em
   display:
-    fontFamily: Geist
-    fontSize: 1.5rem
-    fontWeight: 600
-    lineHeight: 2rem
-    letterSpacing: -0.01em
+    fontFamily: Inter
+    fontSize: 1.875rem
+    fontWeight: 400
+    lineHeight: 2.125rem
+    letterSpacing: -0.015em
   lead:
-    fontFamily: Geist
-    fontSize: 1.125rem
-    fontWeight: 500
+    fontFamily: Inter
+    fontSize: 1.375rem
+    fontWeight: 400
     lineHeight: 1.75rem
+    letterSpacing: -0.015em
   title:
-    fontFamily: Geist
-    fontSize: 1rem
-    fontWeight: 600
+    fontFamily: Inter
+    fontSize: 1.0625rem
+    fontWeight: 500
     lineHeight: 1.5rem
+    letterSpacing: -0.01em
   body:
-    fontFamily: Geist
+    fontFamily: Inter
     fontSize: 0.875rem
     fontWeight: 400
     lineHeight: 1.375rem
   small:
-    fontFamily: Geist
+    fontFamily: Inter
     fontSize: 0.8125rem
     fontWeight: 400
     lineHeight: 1.25rem
   label:
-    fontFamily: Geist
+    fontFamily: Inter
     fontSize: 0.75rem
     fontWeight: 500
     lineHeight: 1rem
-    letterSpacing: 0.02em
-  number:
-    fontFamily: Geist Mono
+  eyebrow:
+    fontFamily: Inter
     fontSize: 0.8125rem
     fontWeight: 500
     lineHeight: 1.25rem
 rounded:
   sm: 4px
-  md: 6px
-  lg: 10px
+  md: 8px
+  lg: 12px
   full: 999px
 spacing:
   xs: 4px
@@ -156,21 +163,57 @@ components:
     textColor: "{colors.text}"
     rounded: "{rounded.lg}"
     padding: 12px
-  plan-heading:
-    textColor: "{colors.text}"
-    typography: "{typography.lead}"
   plan-row:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.text}"
-    padding: 16px
+    padding: 24px
   tab-active:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-accent}"
+    rounded: "{rounded.lg}"
+  tab-idle:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.text}"
-    rounded: "{rounded.md}"
-  tab-idle:
+    rounded: "{rounded.lg}"
+  page-title:
+    textColor: "{colors.text}"
+    typography: "{typography.hero}"
+  section-title:
+    textColor: "{colors.text}"
+    typography: "{typography.display}"
+  eyebrow:
+    textColor: "{colors.accent}"
+    typography: "{typography.eyebrow}"
+  step-block:
     backgroundColor: "{colors.surface-muted}"
-    textColor: "{colors.text-muted}"
-    rounded: "{rounded.md}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.lg}"
+    padding: 20px
+  step-block-checks:
+    backgroundColor: "{colors.accent-soft}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.lg}"
+    padding: 20px
+  count-tile-good:
+    backgroundColor: "{colors.good-soft}"
+    textColor: "{colors.good}"
+    rounded: "{rounded.lg}"
+    padding: 16px
+  count-tile-serious:
+    backgroundColor: "{colors.serious-soft}"
+    textColor: "{colors.serious}"
+    rounded: "{rounded.lg}"
+    padding: 16px
+  count-tile-caution:
+    backgroundColor: "{colors.caution-soft}"
+    textColor: "{colors.caution}"
+    rounded: "{rounded.lg}"
+    padding: 16px
+  count-tile-neutral:
+    backgroundColor: "{colors.surface-muted}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.lg}"
+    padding: 16px
 ---
 
 ## Overview
@@ -196,49 +239,63 @@ plan is.
 
 ## Colors
 
-Warm neutral surfaces and one blue accent for things you can press. Status colors
-appear only on verdict chips and flags, always with an icon and a word, never as
-the only signal.
+A white page, cool gray text and one blue. It is the same palette as the one-page
+write-up, so the two read as one piece of work. Status colors appear on verdict
+chips, count tiles and the three check marks, always with an icon or a word, never
+as the only signal.
 
-- **Background (#FAFAF9), Surface (#FFFFFF), Surface muted (#F5F5F4):** page, cards, and the strip behind the client tabs.
-- **Text (#1C1917), Text secondary (#57534E), Text muted (#6B645F):** three levels only.
-- **Primary / Accent (#1757AC):** buttons, links, the selected tab. Nothing else is blue except chart marks.
-- **Good / Caution / Serious / Critical:** "proven", "not proven yet", "proven, but blocked", "failed check". Each has a soft background for chips.
-- **Mark (#257DE0):** the single color for data marks. Both sides of a comparison use it. The row label says which side is which.
+- **Background and Surface (#FFFFFF), Surface muted (#F6F8F9):** the page, the list card, and the quiet blocks (steps, rules, questions).
+- **Text (#1D2129), Text secondary (#4E5969), Text muted (#667085):** three levels only.
+- **Primary / Accent (#3359B5):** the rule across the top of the page, small section labels, buttons, links, the selected client. Accent soft (#EBEFF9) is the background of the one block that names the three checks.
+- **Good / Caution / Serious / Critical:** "proven", "not proven yet", "proven, but blocked", "failed check". Each has a soft background for chips and tiles.
+- **Mark (#3359B5):** the single color for data marks. Both sides of a comparison use it. The row label says which side is which.
 - **Highlight (#FFF1A8):** the quoted span inside a source document.
 
 ## Typography
 
-Geist for text, Geist Mono for numbers in tables so columns line up. Seven sizes.
-Body is 14px. Lead (18px) is used once, for the heading of the plan. Row titles use
-Title. The number of ads on each row uses Display. Nothing is set in all caps.
+Inter throughout, with tabular figures wherever numbers line up. Size does the work
+of hierarchy, not weight: the big sizes are set at regular weight (400).
+
+- **Hero (40px):** the page title, once per page. Also the big count on a tile.
+- **Display (30px):** the headline of each section ("1 of 4 tests gave a win you can build on") and the number of ads on a row.
+- **Lead (22px):** the wordmark, and Display's stand-in on a phone.
+- **Title (17px, medium):** the title of a row, the two costs on a row, the sentence under the page title.
+- **Body (14px), Small (13px), Label (12px):** everything a reader gets to second.
+- **Eyebrow (13px, medium, accent):** the small label above a section headline. Sentence case. Nothing is set in all caps.
 
 ## Layout
 
-One column, 960px at most, read top to bottom: what the tool does (one sentence and
-three steps), the sample clients, the plan as one list, rules and questions, and a
-short footer on how the page was made. Each row of the plan reads left to right: how
-many ads, what to make, and the verdict chip at the far right. The reason sits under
-the title. Rows share one card and are separated by a 1px line. Spacing follows a
-4px grid. Rows have 16px padding. Section titles sit 32px below the section before.
+One column, 1040px at most, read top to bottom: the wordmark row, the page title
+and one sentence, three blocks that say what the tool reads, checks and gives, the
+sample clients, what last round proved (one headline and four counts), the plan as
+one list, rules and questions, and a short footer on how the page was made. Each
+row of the plan reads left to right: how many ads, what to make, and the verdict
+chip at the far right. Under the title sit the two costs with the three checks,
+then the reason. Rows share one card and are separated by a 1px line. Spacing
+follows a 4px grid. Sections sit 40px apart.
 
 ## Elevation & Depth
 
-Flat. Cards are separated by a 1px border, no shadows. The source drawer is the only
-layered surface and uses a 1px border plus a dimmed backdrop.
+Flat. Blocks are told apart by a muted fill or a 1px border. The list card has the
+one shadow on the page, a 1px soft one, to lift the answer off the page. The source
+drawer is the only layered surface and uses a 1px border plus a dimmed backdrop.
 
 ## Shapes
 
-Cards 10px radius, controls 6px, chips fully rounded. Data marks: a dot of 8px or
-more with a 2px surface ring, a 2px range line, a 1px target line.
+Cards and tiles 12px radius, controls 8px, chips fully rounded. A 6px accent rule
+runs across the top of every page. Data marks: a dot of 8px or more with a 2px
+surface ring, a 2px range line, a 1px target line.
 
 ## Components
 
-- **Client tabs:** one tab per account, with its stage underneath. The selected tab is a white surface on the muted strip.
-- **Steps strip:** three small cards under the page title. Reads last round, checks every win, plans the next round. Each has a number, a title and one line. It is the only place the page explains itself.
-- **Plan heading:** "What to make next round" in Lead, one sentence written by code that counts the verdicts, the number of ads planned and the one button to copy the plan. An outside event that touched every ad gets one line here.
+- **Wordmark row:** "Win Check" and what it is, with the sample-data notice and the link to the test page at the right.
+- **Page title:** one line in Hero that says what the tool is for, and one sentence under it.
+- **Step blocks:** three blocks under the title. What it reads, the three checks every win goes through, what it gives you. The middle one sits on accent soft because the checks are the product. It is the only place the page explains itself.
+- **Client picker:** one button per sample account, with its stage underneath. The selected one is filled with accent.
+- **What the round proved:** an eyebrow, one headline written by code, and four count tiles: Proven, Proven but blocked, Not proven yet, No difference. A tile with a zero keeps its place and loses its color.
+- **Plan heading:** "What to make next" in Display, the number of ads planned and the one button to copy the plan. An outside event that touched every ad gets one line here.
 - **Status line:** one small line under the heading that says who wrote what is on screen (a person, for the hand-written example, or the AI) and holds the button to run the AI.
-- **Plan row:** the number of ads in Display at the left, then the plan's title, then one paragraph that names both sides of the test, gives the two costs and the purchases behind them, and the single reason for the verdict. The verdict chip sits at the right. One text button opens the evidence.
+- **Plan row:** the number of ads in Display at the left, then the plan's title, the two costs with the purchases behind them, the three checks as three marks (passed, failed, nothing to check), and one or two sentences that name both sides and give the single reason for the verdict. The verdict chip sits at the right. One text button opens the evidence.
 - **Verdict chip:** four verdicts only. Proven, Proven but blocked, Not proven yet, No difference. Each has an icon and a word.
 - **Evidence (inside a row, shut by default):** the numbers table with a range mark, the precise sentence about chance, anything to keep in mind with its source quote, what the brief bet on, which ads were compared, and the control to make your own call. It opens with what to make and why.
 - **Client-ask row:** same shape as a plan row, for lines that come from a client request instead of a test. Its chip says "Client ask".
@@ -247,8 +304,9 @@ more with a 2px surface ring, a 2px range line, a 1px target line.
 - **Quote:** muted inset block with the document name and date. Pressing it opens the source with the span highlighted.
 - **Source drawer:** the full document on the right, quote highlighted, closes on Escape.
 - **Own-call form:** three choices and a required reason. The row then shows "Your call" in place of the computed verdict, with the reason.
-- **Rules and questions:** two plain lists under the plan. Rules every new ad has to follow, each with a link to its source. Questions to ask the client before briefing.
+- **Rules and questions:** two muted blocks under the plan, each with an eyebrow title. Rules every new ad has to follow, each with a link to its source. Questions to ask the client before briefing.
 - **Footer:** one sentence on who read, who counted and how many checks passed, with the checks, the documents and everything pulled from them behind two disclosures.
+- **Test page:** the same wordmark row and title, three score tiles (Exam, Practice, Code only), three short notes, then one table per client.
 
 ## Do's and Don'ts
 
@@ -260,7 +318,8 @@ more with a 2px surface ring, a 2px range line, a 1px target line.
 - Do link every flag and rule to the sentence it came from.
 - Do label sample data as sample data, and a hand-written example as hand-written.
 - Don't use a word on the page that a strategist would not say out loud. No "arms", "bets", "flags" or "hypotheses".
-- Don't put a table, a chart or a list of checks on the first screen.
+- Don't put a table or a chart on the first screen.
+- Do make the important thing big. A reader should find the headline and the counts without reading.
 - Don't use color alone to say good or bad.
 - Don't call anything proven when the result is too thin to read.
 - Don't add charts beyond the range mark. The numbers are the content.
@@ -273,4 +332,4 @@ more with a 2px surface ring, a 2px range line, a 1px target line.
 - Empty, loading and error states are specified only for the analysis run.
 - The plan cannot be edited in place yet. The strategist makes their own call on a verdict or copies the plan out.
 - The components are hand-written in the shadcn structure because the shadcn registry was not reachable when this was built. Swap in the real components later.
-- The first two layouts failed a first read with one outside reader, which is why the page now opens by saying what the tool does. The current layout has not been put in front of a working strategist.
+- The first three layouts failed a first read with one outside reader: too much at one size, and no statement of what the tool does. The current layout has not been put in front of a working strategist.

@@ -13,11 +13,25 @@ const TONE: Record<ChipTone, string> = {
 };
 
 /** A status always carries an icon and a word. Colour is never the only signal. */
-export function Chip({ tone, icon, children, className }: { tone: ChipTone; icon?: ReactNode; children: ReactNode; className?: string }) {
+export function Chip({
+  tone,
+  icon,
+  size = "sm",
+  children,
+  className,
+}: {
+  tone: ChipTone;
+  icon?: ReactNode;
+  /** "md" is for the verdict on a line of the plan: the thing a reader looks for first. */
+  size?: "sm" | "md";
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <span
       className={cn(
-        "inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-label font-medium tracking-[0.02em] whitespace-nowrap",
+        "inline-flex shrink-0 items-center rounded-full font-medium whitespace-nowrap",
+        size === "md" ? "h-7 gap-1.5 px-3 text-small" : "h-6 gap-1 px-2 text-label tracking-[0.02em]",
         TONE[tone],
         className,
       )}

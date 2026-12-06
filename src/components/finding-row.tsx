@@ -5,7 +5,9 @@ import {
   ChevronDown,
   CircleCheck,
   CircleHelp,
+  CircleMinus,
   CircleSlash,
+  CircleX,
   Equal,
   MessageSquareText,
   ShieldCheck,
@@ -29,6 +31,9 @@ import {
   adSentence,
   cap,
   chanceSentence,
+  CHECK_NAMES,
+  checksFor,
+  type CheckState,
   FACT_KIND_LABEL,
   finding,
   FLAG_TITLE,
@@ -60,13 +65,47 @@ const READING_ICON: Record<Reading["key"], typeof CircleCheck> = {
 export function ReadingChip({ read }: { read: Reading }) {
   const Icon = READING_ICON[read.key];
   return (
-    <Chip tone={read.tone} icon={<Icon size={13} aria-hidden="true" />}>
+    <Chip tone={read.tone} size="md" icon={<Icon size={15} aria-hidden="true" />}>
       {read.label}
     </Chip>
   );
 }
 
 const SUBHEAD = "text-label font-medium text-text-muted";
+
+const FAIL_TONE: Record<Reading["tone"], string> = {
+  good: "text-serious",
+  caution: "text-caution",
+  serious: "text-serious",
+  neutral: "text-text",
+  accent: "text-text",
+};
+
+/** The three checks as three marks. A reader sees which one a test failed without opening anything. */
+function ChecksLine({ states, tone }: { states: [CheckState, CheckState, CheckState]; tone: Reading["tone"] }) {
+  return (
+    <ul aria-label="The three checks" className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      {states.map((state, i) => {
+        const Icon = state === "pass" ? CircleCheck : state === "fail" ? CircleX : CircleMinus;
+        return (
+          <li
+            key={CHECK_NAMES[i]}
+            className={cn(
+              "inline-flex items-center gap-1 text-small",
+              state === "pass" && "text-text-secondary",
+              state === "fail" && cn("font-medium", FAIL_TONE[tone]),
+              state === "na" && "text-text-muted",
+            )}
+          >
+            <Icon size={15} aria-hidden="true" className={cn("shrink-0", state === "pass" && "text-good")} />
+            {CHECK_NAMES[i]}
+            <span className="sr-only">{state === "pass" ? ": passed" : state === "fail" ? ": failed" : ": nothing to check"}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 /**
  * One line of the plan. The number of ads, what to make, how solid the reason
@@ -77,6 +116,7 @@ function PlanRow({
   slots,
   title,
   chip,
+  figures,
   reason,
   notes,
   openLabel,
@@ -88,6 +128,8 @@ function PlanRow({
   slots: number | null;
   title: string;
   chip: ReactNode;
+  /** The two costs and the three checks. Lines with no test behind them have none. */
+  figures?: ReactNode;
   reason: ReactNode;
   notes?: ReactNode;
   openLabel: string;
@@ -97,24 +139,25 @@ function PlanRow({
   const [open, setOpen] = useState(false);
   const panel = useId();
   return (
-    <li id={id} className="flex scroll-mt-4 gap-4 p-4">
-      <p className={cn("w-12 shrink-0 text-center", slots ? "text-text" : "text-text-muted")}>
-        <span className="block text-display font-semibold tabular-nums">{slots === null ? "–" : slots}</span>
-        <span className="block text-label">{slots === 1 ? "ad" : "ads"}</span>
+    <li id={id} className="flex scroll-mt-4 gap-4 px-4 py-5 sm:gap-6 sm:px-6">
+      <p className={cn("w-12 shrink-0 text-center sm:w-14", slots ? "text-text" : "text-text-muted")}>
+        <span className="block text-display font-medium tracking-[-0.02em] tabular-nums">{slots === null ? "\u2013" : slots}</span>
+        <span className="block text-label text-text-muted">{slots === 1 ? "ad" : "ads"}</span>
       </p>
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-          <h3 className="text-title font-semibold text-text">{title}</h3>
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
+          <h3 className="text-title font-medium tracking-[-0.01em] text-text">{title}</h3>
           {chip}
         </div>
-        <p className="mt-1 text-body text-text-secondary">{reason}</p>
+        {figures && <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1.5">{figures}</div>}
+        <p className="mt-2 max-w-[72ch] text-body text-text-secondary">{reason}</p>
         {notes}
         <button
           type="button"
           aria-expanded={open}
           aria-controls={panel}
           onClick={() => setOpen((v) => !v)}
-          className="mt-1.5 inline-flex h-8 items-center gap-1 rounded-md text-small font-medium text-accent hover:underline"
+          className="mt-2 inline-flex h-8 items-center gap-1 rounded-md text-small font-medium text-accent hover:underline"
         >
           <ChevronDown size={15} aria-hidden="true" className={cn("transition-transform", open && "rotate-180")} />
           {open ? closeLabel : openLabel}
@@ -379,9 +422,18 @@ export function TestRow({
       slots={item ? item.slots : null}
       title={item ? item.title : "No step drafted for this test yet"}
       chip={<ReadingChip read={read} />}
+      figures={
+        <>
+          <p className="text-small text-text-muted">
+            {found.pair && <span className="mr-1.5 text-title font-medium tabular-nums text-text">{found.pair}</span>}
+            {found.basis}
+          </p>
+          <ChecksLine states={checksFor(result)} tone={read.tone} />
+        </>
+      }
       reason={
         <>
-          {found.headline} {found.numbers} {found.reason}
+          {found.headline} {found.reason}
         </>
       }
       notes={
@@ -499,7 +551,7 @@ export function AskRow({
       slots={item.slots}
       title={item.title}
       chip={
-        <Chip tone="accent" icon={<MessageSquareText size={13} aria-hidden="true" />}>
+        <Chip tone="accent" size="md" icon={<MessageSquareText size={15} aria-hidden="true" />}>
           {lead ? FACT_KIND_LABEL[lead.kind] : "No test behind this"}
         </Chip>
       }

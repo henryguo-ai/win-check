@@ -2,18 +2,18 @@
 
 /* Tokens mirror DESIGN.md. Change them there first. */
 :root {
-  --background: #fafaf9;
+  --background: #ffffff;
   --surface: #ffffff;
-  --surface-muted: #f5f5f4;
-  --border: #e7e5e4;
-  --border-strong: #d6d3d1;
-  --text: #1c1917;
-  --text-secondary: #57534e;
-  --text-muted: #6b645f;
-  --accent: #1757ac;
-  --accent-hover: #0f4a96;
+  --surface-muted: #f6f8f9;
+  --border: #e4e6eb;
+  --border-strong: #c9cdd4;
+  --text: #1d2129;
+  --text-secondary: #4e5969;
+  --text-muted: #667085;
+  --accent: #3359b5;
+  --accent-hover: #27489a;
   --on-accent: #ffffff;
-  --accent-soft: #e8f1fc;
+  --accent-soft: #ebeff9;
   --good: #006c10;
   --good-soft: #e7f6e9;
   --caution: #7a5200;
@@ -22,8 +22,8 @@
   --serious-soft: #fdebe1;
   --critical: #b42324;
   --critical-soft: #fdecec;
-  --mark: #257de0;
-  --mark-soft: #cce3fd;
+  --mark: #3359b5;
+  --mark-soft: #c9d6f2;
   --highlight: #fff1a8;
 }
 
@@ -51,16 +51,19 @@
   --color-mark: var(--mark);
   --color-mark-soft: var(--mark-soft);
   --color-highlight: var(--highlight);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
-  --text-display: 1.5rem;
-  --text-display--line-height: 2rem;
-  --text-lead: 1.125rem;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  /* Three sizes carry the page: hero, headline, title. The rest is body and small print. */
+  --text-hero: 2.5rem;
+  --text-hero--line-height: 2.75rem;
+  --text-display: 1.875rem;
+  --text-display--line-height: 2.125rem;
+  --text-lead: 1.375rem;
   --text-lead--line-height: 1.75rem;
-  --text-title: 1rem;
+  --text-title: 1.0625rem;
   --text-title--line-height: 1.5rem;
   --text-body: 0.875rem;
   --text-body--line-height: 1.375rem;
@@ -82,8 +85,11 @@ body {
   line-height: 1.375rem;
 }
 
+body {
+  font-feature-settings: "cv11", "ss03";
+}
+
 .num {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 

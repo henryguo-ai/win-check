@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { TestsBoard } from "@/components/tests-board";
-import { Card, SectionTitle } from "@/components/ui/card";
 import { EXAM_CLIENT_ID, PLANTED, RUNS_PER_CASE } from "@/data/expected";
 
 export const metadata: Metadata = { title: "How Win Check is tested" };
@@ -17,83 +17,93 @@ const CHECKS = [
   ["Numbers", "Every dollar figure, percentage and count in the plan has to appear in the results or the documents."],
 ];
 
+const NOTES = [
+  ["What counts as right", "The verdict, the next step and the reason all have to match the answer, on every run."],
+  [
+    "Why practice and exam",
+    "I wrote the cases, so a prompt adjusted until it passes them proves little. I adjust the prompt on two clients. The third is run after the prompt stops changing.",
+  ],
+  [`Why ${RUNS_PER_CASE} runs`, "The AI can read the same call notes differently on two runs. A case that flips does not count."],
+];
+
 const EXAM_CASES = PLANTED.filter((p) => p.clientId === EXAM_CLIENT_ID).length;
+const EYEBROW = "text-small font-medium text-accent";
 
 export default function TestsPage() {
   return (
-    <main className="mx-auto max-w-[1120px] px-4 pt-6 pb-16 sm:px-6">
-      <Link href="/" className="text-small text-accent hover:underline">
-        Back to the tool
-      </Link>
-      <h1 className="mt-2 text-display font-semibold tracking-[-0.01em]">How this is tested</h1>
-      <p className="mt-2 max-w-[760px] text-body text-text">
-        {PLANTED.length} cases with known answers are planted in the sample data. The AI is scored on them, {RUNS_PER_CASE}{" "}
-        runs each.
-      </p>
+    <main className="mx-auto max-w-[1040px] px-5 pt-4 pb-20 sm:px-8">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-border pb-3">
+        <p className="flex flex-wrap items-baseline gap-x-3">
+          <Link href="/" className="text-lead font-medium tracking-[-0.01em] text-text">
+            Win Check
+          </Link>
+          <span className="text-small text-text-muted">A prototype for creative strategists</span>
+        </p>
+        <Link href="/" className="inline-flex items-center gap-1 text-small font-medium text-accent hover:underline">
+          <ArrowLeft size={14} aria-hidden="true" className="self-center" />
+          Back to the tool
+        </Link>
+      </div>
+
+      <header className="mt-7">
+        <p className={EYEBROW}>How it is tested</p>
+        <h1 className="mt-1 text-display font-normal tracking-[-0.025em] text-text sm:text-hero">
+          {PLANTED.length} cases with known answers. The AI has to get each one right {RUNS_PER_CASE} times out of{" "}
+          {RUNS_PER_CASE}.
+        </h1>
+        <p className="mt-3 max-w-[760px] text-title text-text-secondary">
+          The cases are planted in the sample data. Some are wins that are not real: a &quot;2x win&quot; on 16 purchases, a
+          result that rode a promotion, a winner the client&apos;s lawyers banned a week later. Others are real wins the tool
+          must not throw out.
+        </p>
+      </header>
 
       <TestsBoard>
-        <div className="mt-4 grid max-w-[760px] gap-2 text-body text-text-secondary">
-          <p>
-            Some cases are wins that are not real: a &quot;2x win&quot; on 16 purchases, a result that rode a promotion, a
-            winner the client&apos;s lawyers banned a week later. Others are real wins the tool must not throw out. A case
-            is right only if the verdict, the next step and the reason all match the answer.
-          </p>
-          <p>
-            <strong className="font-semibold text-text">Practice and exam.</strong> I wrote the cases, so a prompt adjusted
-            until it passes them proves little. On two clients I practice: change the prompt, run again, keep the change
-            only if the score goes up. The third client is the exam. It is run after the prompt stops changing, and it is
-            the score that counts. The bar is every exam case right.
-          </p>
-          <p>
-            <strong className="font-semibold text-text">{RUNS_PER_CASE} runs.</strong> The AI can read the same call notes
-            differently on two runs. Each case is run {RUNS_PER_CASE} times and counts only if it is right every time.
-          </p>
-          <p>
-            <strong className="font-semibold text-text">Code only.</strong> The last number has no AI in it. The code is
-            handed a correct reading of the documents and has to reach the right verdict. It shows the arithmetic and the
-            rules work. It says nothing about how well the AI reads.
-          </p>
-        </div>
+        <dl className="mt-5 grid gap-x-8 gap-y-4 md:grid-cols-3">
+          {NOTES.map(([name, what]) => (
+            <div key={name}>
+              <dt className="text-body font-medium text-text">{name}</dt>
+              <dd className="mt-0.5 text-small text-text-secondary">{what}</dd>
+            </div>
+          ))}
+        </dl>
       </TestsBoard>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-12 grid gap-6 lg:grid-cols-2">
         <section aria-labelledby="checks-title">
-          <SectionTitle id="checks-title">Checks that run on everything the AI returns</SectionTitle>
-          <Card className="mt-3">
-            <dl className="grid gap-2 text-small">
-              {CHECKS.map(([name, what]) => (
-                <div key={name} className="grid grid-cols-[92px_1fr] gap-3">
-                  <dt className="font-medium text-text">{name}</dt>
-                  <dd className="text-text-secondary">{what}</dd>
-                </div>
-              ))}
-            </dl>
-          </Card>
+          <h2 id="checks-title" className={EYEBROW}>
+            Checks that run on everything the AI returns
+          </h2>
+          <dl className="mt-2 grid gap-2.5 rounded-lg bg-surface-muted p-4 text-small">
+            {CHECKS.map(([name, what]) => (
+              <div key={name} className="grid grid-cols-[92px_1fr] gap-3">
+                <dt className="font-medium text-text">{name}</dt>
+                <dd className="text-text-secondary">{what}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
 
         <section aria-labelledby="gaps-title">
-          <SectionTitle id="gaps-title">What is not tested yet</SectionTitle>
-          <Card className="mt-3">
-            <ul className="grid list-disc gap-1.5 pl-4 text-small text-text-secondary">
-              <li>
-                {PLANTED.length} cases is a small test set, and the exam is {EXAM_CASES} of them. It shows the
-                method, not a pass rate anyone should quote.
-              </li>
-              <li>
-                I wrote the cases and the answers. Nobody at an agency has checked that these are the mistakes that
-                cost them.
-              </li>
-              <li>
-                {RUNS_PER_CASE} runs catch a reading that flips. They do not say how often it flips over a hundred runs.
-              </li>
-              <li>
-                The plan&apos;s wording is checked for numbers and allowed actions. Whether it is a plan a strategist
-                would sign is still judged by reading it.
-              </li>
-              <li>Real briefs and call notes are messier than these. The sample was written to be realistic, not copied from a client.</li>
-              <li>The code has its own 15 unit tests, run with npm test. They are not shown on this page.</li>
-            </ul>
-          </Card>
+          <h2 id="gaps-title" className={EYEBROW}>
+            What is not tested yet
+          </h2>
+          <ul className="mt-2 grid list-disc gap-2 rounded-lg bg-surface-muted p-4 pl-8 text-small text-text-secondary">
+            <li>
+              {PLANTED.length} cases is a small test set, and the exam is {EXAM_CASES} of them. It shows the method, not a pass
+              rate anyone should quote.
+            </li>
+            <li>I wrote the cases and the answers. Nobody at an agency has checked that these are the mistakes that cost them.</li>
+            <li>
+              {RUNS_PER_CASE} runs catch a reading that flips. They do not say how often it flips over a hundred runs.
+            </li>
+            <li>
+              The plan&apos;s wording is checked for numbers and allowed actions. Whether it is a plan a strategist would sign
+              is still judged by reading it.
+            </li>
+            <li>Real briefs and call notes are messier than these. The sample was written to be realistic, not copied from a client.</li>
+            <li>The code has its own 15 unit tests, run with npm test. They are not shown on this page.</li>
+          </ul>
         </section>
       </div>
     </main>

@@ -6,8 +6,8 @@ import { evaluate, EXAM_CLIENT_ID, PLANTED, RUNS_PER_CASE, tally } from "@/data/
 import { REFERENCE } from "@/data/reference";
 import { SAVED_READINGS } from "@/data/saved";
 import type { Client } from "@/lib/types";
+import { cn } from "@/lib/cn";
 import { type Readings, TestsTable } from "./tests-table";
-import { Card, SectionTitle } from "./ui/card";
 
 const EXAM = CLIENTS.filter((c) => c.id === EXAM_CLIENT_ID);
 const PRACTICE = CLIENTS.filter((c) => c.id !== EXAM_CLIENT_ID);
@@ -30,21 +30,55 @@ function aiScore(clients: Client[], all: All): { right: number | null; note: str
   const finished = clients.filter((c) => (all[c.id]?.extractions.length ?? 0) >= RUNS_PER_CASE);
   if (finished.length < clients.length) {
     const started = clients.some((c) => all[c.id]);
-    return { right: null, note: started ? `AI run on ${finished.length} of ${clients.length} clients` : "AI not run yet" };
+    return { right: null, note: started ? `Runs done on ${finished.length} of ${clients.length} clients.` : "AI not run yet." };
   }
   const right = clients.reduce((n, c) => n + tally(c, all[c.id]!.extractions).filter((t) => t.counts).length, 0);
-  return { right, note: `right on all ${RUNS_PER_CASE} AI runs` };
+  return { right, note: `Right on all ${RUNS_PER_CASE} AI runs.` };
 }
 
-function Score({ name, cases, right, note }: { name: string; cases: number; right: number | null; note: string }) {
+function Score({
+  name,
+  meaning,
+  cases,
+  right,
+  note,
+  plain,
+}: {
+  name: string;
+  meaning: string;
+  cases: number;
+  right: number | null;
+  note: string;
+  /** A number with no AI in it gets no colour: it is not the result under test. */
+  plain?: boolean;
+}) {
+  const tone = right === null ? "none" : plain ? "plain" : right === cases ? "good" : "serious";
   return (
-    <div>
-      <p className="text-small font-medium text-text">{name}</p>
-      <p className="text-display font-semibold tabular-nums">
-        {right === null ? "\u2013" : right} <span className="text-text-muted">/ {cases}</span>
+    <li
+      className={cn(
+        "rounded-lg p-4",
+        tone === "none" && "border border-border",
+        tone === "plain" && "bg-surface-muted",
+        tone === "good" && "bg-good-soft",
+        tone === "serious" && "bg-serious-soft",
+      )}
+    >
+      <p
+        className={cn(
+          "text-hero font-medium tracking-[-0.03em] tabular-nums",
+          tone === "none" && "text-border-strong",
+          tone === "plain" && "text-text",
+          tone === "good" && "text-good",
+          tone === "serious" && "text-serious",
+        )}
+      >
+        {right === null ? "\u2013" : right}
+        <span className="text-lead font-normal tracking-normal text-text-muted"> of {cases}</span>
       </p>
-      <p className="text-small text-text-secondary">{note}</p>
-    </div>
+      <p className="mt-1 text-body font-medium text-text">{name}</p>
+      <p className="text-label text-text-secondary">{meaning}</p>
+      <p className="mt-1.5 text-label font-medium text-text-secondary">{note}</p>
+    </li>
   );
 }
 
@@ -56,12 +90,12 @@ export function TestsBoard({ children }: { children: ReactNode }) {
   const group = (title: string, note: string, clients: Client[]) => {
     const id = title.toLowerCase() + "-title";
     return (
-      <section aria-labelledby={id} className="mt-6">
-        <SectionTitle id={id}>
+      <section aria-labelledby={id} className="mt-10">
+        <h2 id={id} className="text-lead font-normal tracking-[-0.015em] text-text sm:text-display">
           {title}: {caseCount(clients)} cases
-        </SectionTitle>
-        <p className="mt-1 max-w-[760px] text-small text-text-secondary">{note}</p>
-        <div className="mt-3 grid gap-3">
+        </h2>
+        <p className="mt-1 max-w-[760px] text-body text-text-secondary">{note}</p>
+        <div className="mt-4 grid gap-4">
           {clients.map((c) => (
             <TestsTable
               key={c.id}
@@ -78,18 +112,35 @@ export function TestsBoard({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <Card className="mt-4 grid gap-4 sm:grid-cols-3" aria-live="polite">
-        <Score name="Exam" cases={caseCount(EXAM)} {...aiScore(EXAM, all)} />
-        <Score name="Practice" cases={caseCount(PRACTICE)} {...aiScore(PRACTICE, all)} />
-        <Score name="Code only, given the answers" cases={PLANTED.length} right={keyRight} note="no AI in this number" />
-      </Card>
+      <ul className="mt-7 grid gap-3 sm:grid-cols-3" aria-live="polite">
+        <Score
+          name="Exam"
+          meaning="One client kept out of practice. This is the score that counts."
+          cases={caseCount(EXAM)}
+          {...aiScore(EXAM, all)}
+        />
+        <Score
+          name="Practice"
+          meaning="The two clients the prompt is adjusted on. A high score here is expected."
+          cases={caseCount(PRACTICE)}
+          {...aiScore(PRACTICE, all)}
+        />
+        <Score
+          name="Code only"
+          meaning="The code is handed a correct reading and has to reach the right verdict."
+          cases={PLANTED.length}
+          right={keyRight}
+          note="No AI in this number."
+          plain
+        />
+      </ul>
       {children}
-      {group("Practice", "The two clients I adjust the prompt on. A high score here is expected.", PRACTICE)}
       {group(
         "Exam",
-        "Kept out of practice and run after the prompt stops changing. One limit: the first prompt draft was written with all three clients in view.",
+        "Run after the prompt stops changing. One limit: the first prompt draft was written with all three clients in view.",
         EXAM,
       )}
+      {group("Practice", "The two clients I adjust the prompt on.", PRACTICE)}
     </>
   );
 }

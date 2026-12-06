@@ -2,7 +2,7 @@
 
 A prototype for one task at a performance ad agency: deciding what to make next. Before the next brief is written, it tells you what the last round of ads proved and what only looks proven, then drafts a plan for the next round that is tied to that evidence. The person who uses it is the creative strategist who writes that brief.
 
-The page is built to be read in one pass. It opens with three steps that say what the tool does: it reads last round, checks every win, and plans the next round. Under them is the plan as one list. Each line is a number of ads, what to make, and the one reason for it. The numbers, the quotes and the checks sit behind "See the evidence".
+The page is built to be read in one pass. It opens by saying what the tool reads, the three checks it puts every win through, and what it gives back. Then one headline says how many of last round's tests gave a win you can build on, with four counts under it. Under that is the plan as one list. Each line is a number of ads, what to make, which of the three checks it passed, and the one reason for it. The numbers, the quotes and the checks sit behind "See the evidence".
 
 All data in the app is sample data. The brands, people and numbers are made up.
 

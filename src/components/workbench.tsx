@@ -1,13 +1,13 @@
 "use client";
 
-import { Check as CheckIcon, Copy, FileText, LoaderCircle, Phone, Play, Plus, RotateCw, TriangleAlert } from "lucide-react";
+import { ArrowRight, Check as CheckIcon, Copy, FileText, LoaderCircle, Phone, Play, Plus, RotateCw, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { analyze, type Overrides } from "@/lib/analysis";
 import { checkExtraction, enforcePlan } from "@/lib/checks";
 import { planAsText } from "@/lib/plan-text";
 import type { Client, ClientFact, Extraction, Override, Plan, PlanItem, RunMeta, SourceRef } from "@/lib/types";
-import { adSentence, FACT_GROUP_TITLE, int, money, readingOrder, summarySentence } from "@/lib/words";
+import { adSentence, FACT_GROUP_TITLE, int, money, headlineSentence, readingOrder, verdictCounts } from "@/lib/words";
 import { cn } from "@/lib/cn";
 import { ChecksList } from "./checks-list";
 import { AskRow, TestRow } from "./finding-row";
@@ -31,12 +31,34 @@ const NOTE_ID = "added-note";
 const NOTE_MAX = 1500;
 const FACT_ORDER: ClientFact["kind"][] = ["constraint", "context_event", "request", "belief"];
 
-/** The three things the tool does, shown once at the top so a first-time reader knows what they are looking at. */
-const STEPS = [
-  { title: "Reads last round", text: "The ad results, the briefs and the client call notes." },
-  { title: "Checks every win", text: "Enough purchases? A fair test? Still allowed by the client?" },
-  { title: "Plans the next round", text: "What to make, with the reason for each line." },
+/** What the tool reads, checks and gives back. Shown once at the top so a first-time reader knows what they are looking at. */
+const SOURCES = [
+  { name: "Performance data", text: "Spend and purchases for every ad." },
+  { name: "Briefs", text: "What each test was meant to prove." },
+  { name: "Call notes", text: "What the client has said since." },
 ];
+const CHECKS = [
+  { name: "Enough purchases?", text: "Or the gap could be luck." },
+  { name: "A fair test?", text: "One thing changed, on the same dates." },
+  { name: "Still allowed?", text: "Nothing the client has banned since." },
+];
+
+const EYEBROW = "text-small font-medium text-accent";
+
+const TILE: Record<string, { box: string; num: string }> = {
+  good: { box: "bg-good-soft", num: "text-good" },
+  serious: { box: "bg-serious-soft", num: "text-serious" },
+  caution: { box: "bg-caution-soft", num: "text-caution" },
+  neutral: { box: "bg-surface-muted", num: "text-text" },
+  accent: { box: "bg-accent-soft", num: "text-accent" },
+};
+
+/** The day a run finished. A live run happens in the visitor's browser, so it uses their clock. A saved run keeps its saved date. */
+function ranOn(meta: RunMeta): string {
+  if (meta.source !== "live") return shortDate(meta.ranAt.slice(0, 10));
+  const d = new Date(meta.ranAt);
+  return shortDate(`${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`);
+}
 
 async function post<T>(url: string, body: unknown): Promise<T> {
   const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -210,67 +232,104 @@ export function Workbench({
   const alarm = failed.length > 0 && !stale;
 
   return (
-    <main className="mx-auto max-w-[960px] px-4 pt-6 pb-16 sm:px-6">
-      <header>
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <h1 className="text-display font-semibold tracking-[-0.01em]">Win Check</h1>
-          <span className="rounded-full bg-surface-muted px-2.5 py-1 text-label font-medium text-text-secondary">
-            Sample data. The brands, people and numbers are made up.
-          </span>
-        </div>
-        <p className="mt-1 text-body text-text-secondary">
-          For one task: deciding what to make next. It checks which of last round&apos;s ad wins are real, then drafts the next round from them.
+    <main className="mx-auto max-w-[1040px] px-5 pt-4 pb-20 sm:px-8">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-border pb-3">
+        <p className="flex flex-wrap items-baseline gap-x-3">
+          <span className="text-lead font-medium tracking-[-0.01em] text-text">Win Check</span>
+          <span className="text-small text-text-muted">A prototype for creative strategists</span>
+        </p>
+        <p className="flex flex-wrap items-baseline gap-x-4 text-small">
+          <span className="text-text-muted">Sample data. Brands, people and numbers are made up.</span>
+          <Link href="/tests" className="inline-flex items-center gap-1 font-medium text-accent hover:underline">
+            How it is tested
+            <ArrowRight size={14} aria-hidden="true" className="self-center" />
+          </Link>
+        </p>
+      </div>
+
+      <header className="mt-7">
+        <h1 className="text-display font-normal tracking-[-0.025em] text-text sm:text-hero">
+          Find the real wins, then plan the next round.
+        </h1>
+        <p className="mt-3 max-w-[760px] text-title text-text-secondary">
+          The dashboard says which ads won. Some of those wins are not real. Win Check puts every win through three checks, then
+          drafts what to make next.
         </p>
       </header>
 
-      <ol aria-label="What this tool does" className="mt-4 grid gap-2 sm:grid-cols-3">
-        {STEPS.map((step, i) => (
-          <li key={step.title} className="flex gap-3 rounded-lg border border-border bg-surface p-3">
-            <span
-              aria-hidden="true"
-              className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-label font-semibold text-accent-hover"
-            >
-              {i + 1}
-            </span>
-            <span>
-              <span className="block text-body font-semibold text-text">{step.title}</span>
-              <span className="block text-small text-text-secondary">{step.text}</span>
-            </span>
-          </li>
-        ))}
+      <ol aria-label="What this tool does" className="mt-7 grid gap-3 lg:grid-cols-[1fr_1.35fr_0.8fr]">
+        <li className="rounded-lg bg-surface-muted p-5">
+          <p className={EYEBROW}>1 / It reads</p>
+          <ul className="mt-3 grid gap-2">
+            {SOURCES.map((source) => (
+              <li key={source.name}>
+                <span className="block text-body font-medium text-text">{source.name}</span>
+                <span className="block text-small text-text-secondary">{source.text}</span>
+              </li>
+            ))}
+          </ul>
+        </li>
+        <li className="rounded-lg bg-accent-soft p-5">
+          <p className={EYEBROW}>2 / It checks every win three ways</p>
+          <ul className="mt-3 grid gap-2">
+            {CHECKS.map((check, i) => (
+              <li key={check.name} className="flex items-start gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-label font-medium text-on-accent"
+                >
+                  {i + 1}
+                </span>
+                <span>
+                  <span className="block text-body font-medium text-text">{check.name}</span>
+                  <span className="block text-small text-text-secondary">{check.text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </li>
+        <li className="rounded-lg bg-surface-muted p-5">
+          <p className={EYEBROW}>3 / It gives you</p>
+          <p className="mt-3 text-lead font-normal tracking-[-0.015em] text-text">Next round&apos;s list</p>
+          <p className="mt-1 text-small text-text-secondary">How many ads, what to make, and why.</p>
+        </li>
       </ol>
 
-      <p id="clients-label" className="mt-6 text-label font-medium text-text-muted">
-        Try it on a sample client
-      </p>
-      <div role="tablist" aria-labelledby="clients-label" className="mt-1.5 flex flex-wrap gap-1 rounded-lg bg-surface-muted p-1">
-        {clients.map((c) => {
-          const active = c.id === clientId;
-          return (
-            <button
-              key={c.id}
-              role="tab"
-              type="button"
-              aria-selected={active}
-              onClick={() => selectClient(c.id)}
-              className={cn(
-                "min-w-[100px] flex-1 rounded-md px-3 py-1.5 text-left",
-                active ? "border border-border bg-surface text-text" : "border border-transparent text-text-muted hover:text-text",
-              )}
-            >
-              <span className="block text-body font-semibold">{c.name}</span>
-              <span className="block text-label">{c.stage}</span>
-            </button>
-          );
-        })}
+      <div className="mt-10 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div>
+          <p id="clients-label" className={EYEBROW}>
+            Try it on a sample client
+          </p>
+          <div role="tablist" aria-labelledby="clients-label" className="mt-2 flex flex-wrap gap-2">
+            {clients.map((c) => {
+              const active = c.id === clientId;
+              return (
+                <button
+                  key={c.id}
+                  role="tab"
+                  type="button"
+                  aria-selected={active}
+                  onClick={() => selectClient(c.id)}
+                  className={cn(
+                    "min-w-[150px] rounded-lg border px-3.5 py-2 text-left transition-colors",
+                    active
+                      ? "border-accent bg-accent text-on-accent"
+                      : "border-border bg-surface text-text hover:border-border-strong hover:bg-surface-muted",
+                  )}
+                >
+                  <span className="block text-body font-medium">{c.name}</span>
+                  <span className={cn("block text-label", active ? "text-on-accent/80" : "text-text-muted")}>{c.stage}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <p className="max-w-[440px] text-small text-text-muted lg:text-right">
+          {base.category}. {base.round.label}: {int(base.ads.length)} ads, {money(totals.spend)} spent, {int(totals.purchases)}{" "}
+          purchases. Target {money(base.targetCpa)} per purchase. Read: {briefs} {briefs === 1 ? "brief" : "briefs"}, {notes} call{" "}
+          {notes === 1 ? "note" : "notes"}.
+        </p>
       </div>
-
-      <p className="mt-3 text-small text-text-secondary">
-        <span className="font-medium text-text">{base.name}</span> ({base.category}). {base.round.label} was {int(base.ads.length)}{" "}
-        ads, {money(totals.spend)} spent, {int(totals.purchases)} purchases. The client&apos;s target is {money(base.targetCpa)} per
-        purchase. Read for this page: {briefs} {briefs === 1 ? "brief" : "briefs"} and {notes} call{" "}
-        {notes === 1 ? "note" : "notes"}.
-      </p>
 
       {alarm && (
         <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-critical bg-critical-soft px-4 py-2.5 text-small text-critical">
@@ -280,13 +339,36 @@ export function Workbench({
         </p>
       )}
 
-      <section aria-labelledby="plan-title" className="mt-6">
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-          <div className="min-w-[260px] flex-1">
-            <h2 id="plan-title" className="text-lead font-semibold text-text">
-              {plan ? "What to make next round" : `What ${base.round.label} proved`}
+      <section aria-labelledby="proved-title" className="mt-8">
+        <p className={EYEBROW}>What {base.round.label} proved</p>
+        <h2 id="proved-title" className="mt-1 text-lead font-normal tracking-[-0.015em] text-text sm:text-display">
+          {headlineSentence(results)}
+        </h2>
+        {results.length > 0 && (
+          <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {verdictCounts(results).map((v) => {
+              const tone = v.count > 0 ? TILE[v.tone] : null;
+              return (
+                <li key={v.label} className={cn("rounded-lg p-4", tone ? tone.box : "border border-border")}>
+                  <p className={cn("text-hero font-medium tracking-[-0.03em] tabular-nums", tone ? tone.num : "text-border-strong")}>
+                    {v.count}
+                  </p>
+                  <p className={cn("mt-1 text-body font-medium", tone ? "text-text" : "text-text-muted")}>{v.label}</p>
+                  <p className={cn("text-label", tone ? "text-text-secondary" : "text-text-muted")}>{v.meaning}</p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="plan-title" className="mt-10">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+          <div className="min-w-[240px] flex-1">
+            <p className={EYEBROW}>{plan ? "Next round" : base.round.label}</p>
+            <h2 id="plan-title" className="mt-1 text-lead font-normal tracking-[-0.015em] text-text sm:text-display">
+              {plan ? "What to make next" : "The tests, one by one"}
             </h2>
-            <p className="text-body text-text-secondary">{summarySentence(base.round.label, results)}</p>
           </div>
           {plan && (
             <div className="flex shrink-0 items-center gap-3">
@@ -343,7 +425,7 @@ export function Workbench({
               </>
             ) : (
               <>
-                Read and drafted by AI ({run.meta.model}){run.meta.ranAt ? ` on ${shortDate(run.meta.ranAt.slice(0, 10))}` : ""}
+                Read and drafted by AI ({run.meta.model}){run.meta.ranAt ? ` on ${ranOn(run.meta)}` : ""}
                 {run.meta.source === "saved" ? ", saved so the page opens without a wait." : "."}
                 {run.note ? " Includes the note you added." : ""}
               </>
@@ -422,7 +504,7 @@ export function Workbench({
         )}
 
         {lines.length > 0 ? (
-          <ul className="mt-3 divide-y divide-border rounded-lg border border-border bg-surface">
+          <ul className="mt-3 divide-y divide-border rounded-lg border border-border bg-surface shadow-[0_1px_2px_rgba(29,33,41,0.04)]">
             {lines.map((line, i) =>
               line.kind === "test" ? (
                 <TestRow
@@ -450,13 +532,13 @@ export function Workbench({
       </section>
 
       {(rules.length > 0 || (plan && plan.openQuestions.length > 0)) && (
-        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+        <div className="mt-10 grid gap-6 lg:grid-cols-2">
           {rules.length > 0 && (
             <section aria-labelledby="rules-title">
-              <h2 id="rules-title" className="text-title font-semibold text-text">
+              <h2 id="rules-title" className={EYEBROW}>
                 Rules every new ad has to follow
               </h2>
-              <ul className="mt-3 grid gap-2 rounded-lg border border-border bg-surface p-4">
+              <ul className="mt-2 grid gap-2.5 rounded-lg bg-surface-muted p-4">
                 {rules.map((f) => (
                   <li key={f.id} className="text-body text-text">
                     {f.summary}{" "}
@@ -470,10 +552,10 @@ export function Workbench({
           )}
           {plan && plan.openQuestions.length > 0 && (
             <section aria-labelledby="questions-title">
-              <h2 id="questions-title" className="text-title font-semibold text-text">
+              <h2 id="questions-title" className={EYEBROW}>
                 Ask the client before you brief
               </h2>
-              <ul className="mt-3 grid gap-2 rounded-lg border border-border bg-surface p-4">
+              <ul className="mt-2 grid gap-2.5 rounded-lg bg-surface-muted p-4">
                 {plan.openQuestions.map((q, i) => (
                   <li key={i} className="text-body text-text">
                     {q}
@@ -485,7 +567,7 @@ export function Workbench({
         </div>
       )}
 
-      <footer className="mt-10 grid gap-2 border-t border-border pt-4 text-small text-text-secondary">
+      <footer className="mt-12 grid gap-2 border-t border-border pt-4 text-small text-text-secondary">
         <p>
           <strong className="font-semibold text-text">How this page was made.</strong>{" "}
           {byHand
