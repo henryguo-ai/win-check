@@ -293,10 +293,12 @@ surface ring, a 2px range line, a 1px target line.
 - **Wordmark row:** "Win Check" and one sentence on who it is for, with the link to the test page at the right.
 - **Sources row:** "Read for Round N", the sample-data notice at the right, and three cells: performance data, briefs, call notes, each with a count and where it comes from in real use. A cell opens the rows or the documents. The call-notes cell holds the one button that simulates a new note; it opens a short form under the row.
 - **Client picker:** one button per sample account, with its stage underneath. The selected one is filled with accent.
-- **What the round proved:** an eyebrow, one headline written by code, one line under it with how many tests the ad platform alone would call a win (one side 20%+ cheaper per purchase), and four count tiles: Proven, Proven but blocked, Not proven yet, No difference. A tile with a zero keeps its place and loses its color.
-- **Plan heading:** "What to make next" in Display, the number of ads planned and the one button to copy the plan. An outside event that touched every ad gets one line here.
+- **What the round proved:** an eyebrow, one headline written by code, one line under it with how many tests the ad platform alone would call a win (one side 20%+ cheaper per purchase), one line on how many of the next round's ads that would put behind a win that is banned or not proven, a "See which ads move" disclosure with a small table (ads, the ad platform alone, Win Check, why), and four count tiles: Proven, Proven but blocked, Not proven yet, No difference. A tile with a zero keeps its place and loses its color.
+- **Plan heading:** "What to make next" in Display, one line with slots planned, reruns (no shoot) and open slots, and the one button to copy the plan. Under it, what the plan costs against last round's spend. An outside event that touched every ad gets one line here.
+- **Budget box:** shown only when the plan costs more than last round. Caution background, title "If the budget stays at Round N's $X", then First, Then and Waits lines and the order rule. A row whose line waits carries one caution line saying so.
+- **Open row:** same shape as a plan row, for slots no test or ask fills. Count with the unit "open", chip "Not drafted". Code never invents what goes in them.
 - **Status line:** one small line under the heading that says who wrote what is on screen (a person, for the hand-written example, or the AI) and holds the button to run the AI.
-- **Plan row:** the number of ads in Display at the left, then the plan's title, the two costs with the purchases behind them, the three checks as three marks (passed, failed, nothing to check), and one or two sentences that name both sides and give the single reason for the verdict. The verdict chip sits at the right. One text button opens the evidence.
+- **Plan row:** the number of ads in Display at the left, then the plan's title, the two costs with the purchases behind them, the three checks as four possible marks (passed, failed, a question mark when a client rule may apply and a person should look, nothing to check), and one or two sentences that name both sides and give the single reason for the verdict. The verdict chip sits at the right. One text button opens the evidence.
 - **Verdict chip:** four verdicts only. Proven, Proven but blocked, Not proven yet, No difference. Each has an icon and a word.
 - **Evidence (inside a row, shut by default):** the numbers table with a range mark, the precise sentence about chance, anything to keep in mind with its source quote, what the brief bet on, which ads were compared, and the control to make your own call. It opens with what to make and why.
 - **Client-ask row:** same shape as a plan row, for lines that come from a client request instead of a test. Its chip says "Client ask".
@@ -307,7 +309,7 @@ surface ring, a 2px range line, a 1px target line.
 - **Own-call form:** three choices and a required reason. The row then shows "Your call" in place of the computed verdict, with the reason.
 - **Rules and questions:** two muted blocks under the plan, each with an eyebrow title. Rules every new ad has to follow, each with a link to its source. Questions to ask the client before briefing.
 - **Footer:** one sentence on who read, who counted and how many checks passed, with the checks, the documents and everything pulled from them behind two disclosures.
-- **Test page:** the same wordmark row and title, three score tiles (Exam, Practice, Code only), three short notes, then one table per client.
+- **Test page:** the same wordmark row and title, three score tiles (Exam, Practice, Code only), three short notes, one table per client, then "Can the scoring fail?" (hand-broken readings, caught or not), the checks on every AI output, the rules behind every verdict, and what is not tested yet.
 
 ## Do's and Don'ts
 

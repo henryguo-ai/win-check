@@ -2,7 +2,7 @@
 
 A prototype for one task at a performance ad agency: deciding what to make next. Before the next brief is written, it tells you what the last round of ads proved and what only looks proven, then drafts a plan for the next round that is tied to that evidence. The person who uses it is the creative strategist who writes that brief.
 
-The page opens the way a strategist sits down to work: which client, which round, and what was read for it (performance data from the ad platform, briefs, call notes from the meeting recorder). In the prototype these are made-up sample files and nothing is connected; one button simulates a new call note arriving. Then one headline says how many of last round's tests gave a win you can build on, with a line under it saying how many the ad platform alone would call a win, and four counts. Under that is the plan as one list. Each line is a number of ads, what to make, which of the three checks it passed, and the one reason for it. The numbers, the quotes and the checks sit behind "See the evidence".
+The page opens the way a strategist sits down to work: which client, which round, and what was read for it (performance data from the ad platform, briefs, call notes from the meeting recorder). In the prototype these are made-up sample files and nothing is connected; one button simulates a new call note arriving. Then one headline says how many of last round's tests gave a win you can build on, with a line under it saying how many the ad platform alone would call a win and how many of the next round's ads that would put behind a win that is banned or not proven ("See which ads move" lists them), and four counts. Under that is the plan as one list. Above the list: how many of the next round's slots it uses, which are reruns that need money but no shoot, what it costs, and, when that is more than last round spent, what gets money first and what waits. Each line is a number of ads, what to make, which of the three checks it passed, and the one reason for it. The numbers, the quotes and the checks sit behind "See the evidence".
 
 All data in the app is sample data. The brands, people and numbers are made up.
 
@@ -23,8 +23,8 @@ The agency in the sample is paid for performance, so a round built on any of the
 One step of the workflow, done properly: reading the last round before planning the next one.
 
 1. **The model reads** the briefs and call notes. It pulls out the bets the round made, which ads were on each side, and what the client said since: rules, outside events, asks, beliefs. Every item carries a word-for-word quote. The model is not shown any performance numbers at this step, so it cannot match ads to tests by which ones did well.
-2. **Code counts.** For each bet it compares the two sides with an exact test, gives a likely range for cost per purchase, and flags what makes a result unsafe to read: too few purchases, a second variable that changed, different flight dates, uneven exposure to a promotion, a client rule on the winner. From that it works out which actions the evidence allows.
-3. **The model drafts** a plan from that evidence sheet. Code then checks the draft: every action has to be one the evidence allows, every number has to appear in the results or the documents, and the plan has to fit the number of ads the team can make. Anything else is changed and marked.
+2. **Code counts.** For each bet it compares the two sides with an exact test, gives a likely range for cost per purchase, and flags what makes a result unsafe to read: too few purchases, a second variable that changed, different flight dates, uneven exposure to a promotion, a client rule on the winner. A win also needs at least 54 purchases at an even split, has to clear one 1-in-10 bar set across the whole round, and fails "A fair test" if the spend split is worse than 2 to 1. A client rule the reading did not tie to an ad shows as a question mark, not a tick. From that it works out which actions the evidence allows.
+3. **The model drafts** a plan from that evidence sheet. Code then checks the draft: every action has to be one the evidence allows, every number has to appear in the results or the documents, and the plan has to fit the next round's ad slots, reruns included. Anything else is changed and marked.
 4. **The strategist decides.** They can open any quote in its document, make their own call on any test with a reason, and copy the plan out.
 
 Every test gets one of four verdicts: proven, proven but blocked (a client rule covers the winner), not proven yet, or no difference. "Not proven yet" is a first-class answer. For a new client with two weeks of data, the right output is that nothing is proven and what it would take to know.
@@ -34,7 +34,7 @@ Every test gets one of four verdicts: proven, proven but blocked (a client rule 
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # 15 tests on the code and the checks
+npm test           # 26 tests on the code, the checks and the money lines
 ```
 
 Without an API key the app shows a hand-written answer key for each sample client and says so on the page. The counting, flags and checks are real either way.
@@ -54,6 +54,8 @@ Open `/tests` in the app. The sample data has 17 cases planted in it with known 
 
 **Result, Dec 5.** Practice 12 of 12 and exam 5 of 5, each right on all three runs, with 104 of 104 quotes found word for word in the documents. The first prompt draft passed practice, so the prompt was never changed and the exam was run once. These nine readings are saved in `src/data/saved-readings.json` and are what `/tests` opens on. The home page opens on one saved full run per client (`src/data/saved-runs.json`). Nothing in either file was edited by hand.
 
+**Can the scoring fail?** The `/tests` page also scores 21 readings I broke by hand, one fault each, from the saved AI readings. 19 fail and 2 still pass; the page lists which. A reading that maps every test right but takes nothing from the call notes scores 8 of 17. That check led to stricter scoring on Dec 5: a run that fails any check counts as wrong on every case. The saved AI runs still score 17 of 17. The broken readings are labeled as mine, not AI output (`src/data/controls.ts`).
+
 **Limits.** The first prompt draft was written with all three clients in view, so this exam is weaker than one on a client the prompt has never seen. Seventeen cases, five of them in the exam, is a small set. A clean score here shows the method works on these cases. It is not a pass rate to quote.
 
 ## Where things are
@@ -67,6 +69,9 @@ Open `/tests` in the app. The sample data has 17 cases planted in it with known 
 | `src/lib/stats.ts` | Exact binomial test, ranges, sizing a retest |
 | `src/lib/analysis.ts` | Flags and the actions the evidence allows |
 | `src/lib/checks.ts` | Checks on every model output, and repairs |
+| `src/lib/money.ts` | What the ad platform alone would plan, what each line costs, what gets money first |
+| `src/lib/plan-text.ts` | The plan as text for "Copy the plan", with each line's result and source |
+| `src/data/controls.ts` | Hand-broken readings that check the scoring can fail |
 | `src/lib/prompts.ts` | The two prompts |
 | `src/lib/server/model.ts` | The only file that calls the model |
 | `src/lib/words.ts` | Every sentence the page writes from the numbers |
@@ -79,6 +84,9 @@ Open `/tests` in the app. The sample data has 17 cases planted in it with known 
 - Three sample clients. Enough to show the method, not to quote a pass rate.
 - Data is hard-coded. There is no upload and no connection to an ads platform.
 - The plan's wording is checked for numbers and actions. Whether a strategist would sign it is judged by reading it.
+- Slack threads and full meeting-recorder transcripts have not been tried. The sample call notes are short and tidy.
+- Hook rate is shown on tests of the opening seconds. Verdicts rest on purchases only.
+- The cost lines assume next round spends at this round's rate per ad. Reruns are priced at what each needs to be read.
 - Purchases are treated as independent events and spend as evenly paced across a flight. Good enough to separate "clearly real" from "clearly thin", not a substitute for a proper incrementality read.
 - No sign-in. The rate limit on live runs is per server instance.
 - The interface components are hand-written in the shadcn structure. No dark theme. Below 640px the page stacks and the numbers table scrolls sideways.
