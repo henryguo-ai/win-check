@@ -2,8 +2,9 @@
 // the plan both read from here, so the strategist and the model see the same
 // sentences about the same numbers.
 
-import type { ClientFact, Flag, Hypothesis, HypothesisResult, PlanAction, TargetStatus } from "./types";
+import type { Client, ClientFact, Flag, Hypothesis, HypothesisResult, Plan, PlanAction, TargetStatus } from "./types";
 import { ALPHA, SAME_HIGH, SAME_LOW } from "./stats";
+import { adsUnderTarget, dashboardDiff, spendPerAd, type Funding, type LineCost, type MoveReason } from "./money";
 
 export function money(x: number | null, opts: { cents?: boolean } = {}): string {
   if (x === null || !Number.isFinite(x)) return "n/a";
@@ -524,3 +525,118 @@ export const FACT_GROUP_TITLE: Record<ClientFact["kind"], string> = {
   request: "What the client asked for",
   belief: "Beliefs with no data behind them",
 };
+
+// ---------- what the verdicts change, in ads and dollars (numbers from money.ts) ----------
+
+/** Rounded the way a person says a budget: $10,400, $840. */
+export function about(x: number): string {
+  return money(x >= 2000 ? Math.round(x / 100) * 100 : Math.round(x / 10) * 10);
+}
+
+/**
+ * Follows platformSentence: what building on every platform winner would do to the next round.
+ * Empty when the platform shows no winner.
+ */
+export function dashboardCostSentence(client: Client, results: HypothesisResult[], plan: Plan | null): string {
+  const parts: string[] = [];
+  if (plan) {
+    const d = dashboardDiff(results, plan);
+    if (d.leads > 0 && d.movedSlots > 0) {
+      const kinds = new Set(d.moved.filter((m) => m.slots > 0).map((m) => (m.why === "banned" ? "banned" : "not proven")));
+      const what = kinds.size === 2 ? "banned or not proven" : [...kinds][0];
+      const which = d.leads === results.length ? `all ${d.leads}` : `those ${d.leads}`;
+      parts.push(
+        `Building on ${which} would put ${d.movedSlots} of the ${client.nextRoundSlots} ads, about ${about(d.movedSlots * spendPerAd(client))} at this round's spend per ad, behind a win that is ${what}.`,
+      );
+    }
+  }
+  if (client.ads.length > 0 && adsUnderTarget(client) === 0) {
+    parts.push(`None of the ${client.ads.length} ads came in under the ${money(client.targetCpa)} target.`);
+  }
+  return parts.join(" ");
+}
+
+const MOVE_ACTION: Record<PlanAction, string> = { scale: "Make more", retest: "Test again", rework: "Remake it", stop: "Stop", new_bet: "Client ask" };
+const MOVE_WHY: Record<MoveReason, string> = {
+  banned: "A client rule bans the winner.",
+  unfair: "Not a fair test.",
+  thin: "Too few purchases.",
+};
+
+/** The rows behind "See which ads": what the platform alone would do, and what Win Check does instead. */
+export function movedRows(results: HypothesisResult[], plan: Plan) {
+  return dashboardDiff(results, plan).moved.map((m) => ({
+    id: m.hypothesisId,
+    ads: m.slots,
+    platform: `Make more of ${m.lead} (${money(m.leadCpa)} vs ${money(m.otherCpa)})`,
+    winCheck: MOVE_ACTION[m.winCheck],
+    why: MOVE_WHY[m.why],
+  }));
+}
+
+export const DASHBOARD_RULE =
+  "The ad platform column uses one rule: make more of any side 20%+ cheaper per purchase. Ads per line are this plan's, so only the verdict differs.";
+
+/**
+ * The plan header. Slots are ads the team can make. A rerun of last round's ads
+ * takes money, not a slot, so it is counted on its own.
+ */
+export function planShape(client: Client, f: Funding) {
+  const shape = [
+    `${f.made} of ${client.nextRoundSlots} new ads planned`,
+    f.open > 0 ? `${f.open} open` : "",
+    f.rerun > 0 ? `${f.rerun} rerun` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const spend = `Needs about ${about(f.planSpend)} at this round's spend per ad. ${client.round.label} spent ${money(f.budget)}.`;
+  return { shape, spend, over: f.planSpend > f.budget * 1.02 };
+}
+
+export const PLAN_PROVENANCE = "Ads per line are the AI's draft. Code checks each action, each number and the total.";
+
+function fundLine(c: LineCost, client: Client): string {
+  if (c.rerunAds.length === 0) return `${c.item.title}: ${adsCount(c.newAds)}, about ${about(c.spend)}.`;
+  const pace = c.thin ? ` At ${client.round.label}'s spend on this pair, about ${int(c.thin.rounds)} rounds.` : "";
+  return `${c.item.title}: no new ads, about ${about(c.spend)}.${pace}`;
+}
+
+/**
+ * Shown when the plan costs more than last round. What gets money first at last
+ * round's budget, and what waits. Within a quarter over, one line says what waits.
+ */
+export function budgetLines(client: Client, f: Funding) {
+  if (f.planSpend <= f.budget * 1.02) return null;
+  if (f.planSpend <= f.budget * 1.25 && f.waits.length > 0 && f.funded.every((x) => x.kind === "line")) {
+    return {
+      title: `If the budget stays at ${client.round.label}'s ${money(f.budget)}`,
+      first: [],
+      waits: f.waits.map((c) => fundLine(c, client)),
+      rule: "",
+    };
+  }
+  const first = f.funded.map((x) =>
+    x.kind === "line"
+      ? fundLine(x.cost, client)
+      : `${x.count} new ${x.count === 1 ? "idea" : "ideas"} in the ${f.open} open slots: about ${money(Math.round(f.per))} each.${
+          adsUnderTarget(client) === 0 ? ` No ad beat the ${money(client.targetCpa)} target, so new ideas go before reruns.` : ""
+        }`,
+  );
+  return {
+    title: `If the budget stays at ${client.round.label}'s ${money(f.budget)}`,
+    first,
+    waits: f.waits.map((c) => fundLine(c, client)),
+    rule: "Money goes to proven wins, remakes and client asks first, then tests, then new ideas. A test whose leader missed the target waits behind new ideas.",
+  };
+}
+
+/** On a rerun sized by the stats: the price of finding out, and the price of being wrong the other way. */
+export function rerunTradeSentence(c: LineCost, client: Client): string {
+  const t = c.thin;
+  if (!t) return "";
+  const cost =
+    t.overTarget <= 0
+      ? `At this pair's rate it buys about ${int(t.buys)} purchases, inside the ${money(client.targetCpa)} target.`
+      : `At this pair's rate it buys about ${int(t.buys)} purchases, ${about(t.overTarget)} more than they are worth at the ${money(client.targetCpa)} target.`;
+  return `${cost} If ${t.lead} really is ahead, splitting the money instead of making more of it gives up about ${int(t.givenUp)} purchases, about ${about(t.givenUp * client.targetCpa)}.`;
+}

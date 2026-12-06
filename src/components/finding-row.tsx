@@ -9,6 +9,7 @@ import {
   CircleSlash,
   CircleX,
   Equal,
+  Lightbulb,
   MessageSquareText,
   ShieldCheck,
   Undo2,
@@ -26,6 +27,7 @@ import type {
   OverrideCall,
   PlanItem,
 } from "@/lib/types";
+import type { LineCost } from "@/lib/money";
 import {
   ACTION_LABEL,
   adSentence,
@@ -119,6 +121,7 @@ function ChecksLine({ states, tone }: { states: [CheckState, CheckState, CheckSt
 function PlanRow({
   id,
   slots,
+  unit,
   title,
   chip,
   figures,
@@ -131,6 +134,8 @@ function PlanRow({
   id?: string;
   /** Null when no step has been drafted for this line yet. */
   slots: number | null;
+  /** The word under the number. Default "ad" or "ads". A rerun of last round's ads says "rerun": it needs money, not a shoot. */
+  unit?: string;
   title: string;
   chip: ReactNode;
   /** The two costs and the three checks. Lines with no test behind them have none. */
@@ -147,7 +152,7 @@ function PlanRow({
     <li id={id} className="flex scroll-mt-4 gap-4 px-4 py-5 sm:gap-6 sm:px-6">
       <p className={cn("w-12 shrink-0 text-center sm:w-14", slots ? "text-text" : "text-text-muted")}>
         <span className="block text-display font-medium tracking-[-0.02em] tabular-nums">{slots === null ? "\u2013" : slots}</span>
-        <span className="block text-label text-text-muted">{slots === 1 ? "ad" : "ads"}</span>
+        <span className="block text-label text-text-muted">{unit ?? (slots === 1 ? "ad" : "ads")}</span>
       </p>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
@@ -157,17 +162,19 @@ function PlanRow({
         {figures && <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1.5">{figures}</div>}
         <p className="mt-2 max-w-[72ch] text-body text-text-secondary">{reason}</p>
         {notes}
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={panel}
-          onClick={() => setOpen((v) => !v)}
-          className="mt-2 inline-flex h-8 items-center gap-1 rounded-md text-small font-medium text-accent hover:underline"
-        >
-          <ChevronDown size={15} aria-hidden="true" className={cn("transition-transform", open && "rotate-180")} />
-          {open ? closeLabel : openLabel}
-        </button>
-        {open && (
+        {openLabel && (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={panel}
+            onClick={() => setOpen((v) => !v)}
+            className="mt-2 inline-flex h-8 items-center gap-1 rounded-md text-small font-medium text-accent hover:underline"
+          >
+            <ChevronDown size={15} aria-hidden="true" className={cn("transition-transform", open && "rotate-180")} />
+            {open ? closeLabel : openLabel}
+          </button>
+        )}
+        {open && children && (
           <div id={panel} className="mt-2 grid gap-4 border-t border-border pt-4">
             {children}
           </div>
@@ -395,6 +402,7 @@ export function TestRow({
   result,
   facts,
   item,
+  cost,
   outdated,
   onOpen,
   onOverride,
@@ -405,6 +413,8 @@ export function TestRow({
   facts: ClientFact[];
   /** Null when the plan has no step for this test yet. */
   item: PlanItem | null;
+  /** New ads and spend for this line, from code. Null when there is no step. */
+  cost: LineCost | null;
   /** The strategist changed their call on this test after the step was drafted. */
   outdated: boolean;
   onOpen: OpenSource;
@@ -416,6 +426,7 @@ export function TestRow({
   const chance = chanceSentence(result);
   const sizing = sizingSentence(result);
   const solid = solidLines(result, hypothesis);
+  const rerun = cost && cost.rerunAds.length > 0 ? cost.rerunAds.length : 0;
 
   // Client statements tied to this test that no flag has already shown.
   const flagged = new Set(result.flags.map((f) => ("factId" in f ? f.factId : "")));
@@ -425,7 +436,8 @@ export function TestRow({
   return (
     <PlanRow
       id={`test-${hypothesis.id}`}
-      slots={item ? item.slots : null}
+      slots={item ? (rerun > 0 ? rerun : item.slots) : null}
+      unit={rerun > 0 ? "rerun" : undefined}
       title={item ? item.title : "No step drafted for this test yet"}
       chip={<ReadingChip read={read} />}
       figures={
@@ -586,6 +598,37 @@ export function AskRow({
           <FactList facts={cited} client={client} onOpen={onOpen} />
         </section>
       )}
+    </PlanRow>
+  );
+}
+
+/** Slots no test or client ask fills. Code counts them. It never writes what goes in them. */
+export function OpenRow({ count, fundable, roundLabel }: { count: number; fundable: number | null; roundLabel: string }) {
+  return (
+    <PlanRow
+      slots={count}
+      unit="open"
+      title="Open for new ideas"
+      chip={
+        <Chip tone="neutral" size="md" icon={<Lightbulb size={15} aria-hidden="true" />}>
+          Not drafted
+        </Chip>
+      }
+      reason={
+        <>
+          No test and no client ask fills {count === 1 ? "this slot" : "these slots"}. Win Check reads the evidence. The new concepts are
+          the strategist&apos;s call.
+          {fundable === 0
+            ? ` At ${roundLabel}'s budget there is no money left for them.`
+            : fundable !== null && fundable < count
+              ? ` At ${roundLabel}'s budget, ${fundable} of them can be paid for.`
+              : ""}
+        </>
+      }
+      openLabel=""
+      closeLabel=""
+    >
+      {null}
     </PlanRow>
   );
 }

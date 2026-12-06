@@ -2,15 +2,32 @@
 
 import { ArrowRight, Check as CheckIcon, Copy, FileText, LoaderCircle, Phone, Play, RotateCw, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { analyze, type Overrides } from "@/lib/analysis";
 import { checkExtraction, enforcePlan } from "@/lib/checks";
+import { fundingOrder, type LineCost } from "@/lib/money";
 import { planAsText } from "@/lib/plan-text";
 import type { Client, ClientFact, Extraction, Override, Plan, PlanItem, RunMeta, SourceRef } from "@/lib/types";
-import { adSentence, FACT_GROUP_TITLE, int, money, headlineSentence, platformSentence, readingOrder, roundBarSentence, verdictCounts } from "@/lib/words";
+import {
+  adSentence,
+  budgetLines,
+  DASHBOARD_RULE,
+  dashboardCostSentence,
+  FACT_GROUP_TITLE,
+  int,
+  money,
+  headlineSentence,
+  movedRows,
+  PLAN_PROVENANCE,
+  planShape,
+  platformSentence,
+  readingOrder,
+  roundBarSentence,
+  verdictCounts,
+} from "@/lib/words";
 import { cn } from "@/lib/cn";
 import { ChecksList } from "./checks-list";
-import { AskRow, TestRow } from "./finding-row";
+import { AskRow, OpenRow, TestRow } from "./finding-row";
 import { Quote, shortDate } from "./quote";
 import { SourceDrawer } from "./source-drawer";
 import { Sources, type SourcePanel } from "./sources";
@@ -118,6 +135,10 @@ export function Workbench({
 
   const plan = enforced?.plan ?? null;
   const facts = run.extraction.facts;
+  // New ads, reruns, open slots and spend for each line. Code only, from the plan the AI drafted.
+  const funding = useMemo(() => (plan ? fundingOrder(client, results, facts, plan) : null), [client, results, facts, plan]);
+  const costOf = (item: PlanItem | null): LineCost | null =>
+    item && funding ? (funding.costs.find((c) => c.item === item) ?? null) : null;
   const busy = status.step === "reading" || status.step === "drafting";
   const canRun = Boolean(live?.live);
   const byHand = run.meta.source === "placeholder";
@@ -208,7 +229,12 @@ export function Workbench({
     type Test = (typeof tests)[number];
     const out: ({ kind: "test"; h: Test["h"]; r: Test["r"]; item: PlanItem | null } | { kind: "ask"; item: PlanItem })[] = [];
     const covered = new Set<string>();
-    for (const item of [...(plan?.items ?? [])].sort((x, y) => y.slots - x.slots)) {
+    // Lines that need a shoot first, biggest first, then reruns of last round's ads, then lines with no ads.
+    const weight = (item: PlanItem) => {
+      const c = funding?.costs.find((x) => x.item === item);
+      return c ? c.newAds * 100 + c.rerunAds.length : item.slots * 100;
+    };
+    for (const item of [...(plan?.items ?? [])].sort((x, y) => weight(y) - weight(x))) {
       const test = item.hypothesisId ? tests.find((t) => t.h.id === item.hypothesisId) : undefined;
       if (test) {
         out.push({ kind: "test", h: test.h, r: test.r, item });
@@ -219,9 +245,17 @@ export function Workbench({
     }
     for (const test of tests) if (!covered.has(test.h.id)) out.push({ kind: "test", h: test.h, r: test.r, item: null });
     return out;
-  }, [plan, tests]);
+  }, [plan, tests, funding]);
   const rules = facts.filter((f) => f.kind === "constraint");
-  const used = plan ? plan.items.reduce((s, i) => s + i.slots, 0) : 0;
+  const shape = funding ? planShape(client, funding) : null;
+  const budget = funding ? budgetLines(client, funding) : null;
+  const fundableIdeas = funding
+    ? funding.funded.reduce((s, x) => s + (x.kind === "ideas" ? x.count : 0), 0)
+    : null;
+  // Where the open-slots row goes: after the last line that has ads.
+  const openAt = lines.findIndex((l) => (l.item?.slots ?? 0) === 0);
+  const dashboardCost = dashboardCostSentence(client, results, plan);
+  const moved = plan ? movedRows(results, plan) : [];
   const allChecks = [...readingChecks, ...(enforced?.checks ?? [])];
   const failed = allChecks.filter((c) => c.failures.length > 0);
   // A plan that is waiting for a redraft fails the checks by design. The notice above the tests covers it.
@@ -345,7 +379,41 @@ export function Workbench({
         <h2 id="proved-title" className="mt-1 text-display font-normal tracking-[-0.025em] text-text sm:text-hero">
           {headlineSentence(results)}
         </h2>
-        {platformSentence(results) && <p className="mt-2 text-body text-balance text-text-secondary sm:text-lead">{platformSentence(results)}</p>}
+        {(platformSentence(results) || dashboardCost) && (
+          <p className="mt-2 text-body text-balance text-text-secondary sm:text-lead">
+            {platformSentence(results)} {dashboardCost}
+          </p>
+        )}
+        {moved.length > 0 && (
+          <details className="mt-1.5">
+            <summary className="cursor-pointer text-small text-accent hover:underline">See which ads move</summary>
+            <div className="mt-2 max-w-[760px] overflow-x-auto rounded-lg border border-border bg-surface p-3">
+              <table className="w-full min-w-[560px] border-collapse text-small">
+                <thead>
+                  <tr className="border-b border-border text-left text-label text-text-muted">
+                    <th scope="col" className="py-1.5 pr-3 text-right font-medium">Ads</th>
+                    <th scope="col" className="px-3 py-1.5 font-medium">The ad platform alone</th>
+                    <th scope="col" className="px-3 py-1.5 font-medium">Win Check</th>
+                    <th scope="col" className="py-1.5 pl-3 font-medium">Why</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {moved.map((m) => (
+                    <tr key={m.id} className="border-b border-border last:border-0">
+                      <td className="num py-2 pr-3 text-right text-text">{m.ads}</td>
+                      <td className="px-3 py-2 text-text">{m.platform}</td>
+                      <td className="px-3 py-2 font-medium text-text">
+                        <a href={`#test-${m.id}`} className="hover:underline">{m.winCheck}</a>
+                      </td>
+                      <td className="py-2 pl-3 text-text-secondary">{m.why}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="mt-2 text-label text-text-muted">{DASHBOARD_RULE}</p>
+            </div>
+          </details>
+        )}
         {results.length > 0 && (
           <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {verdictCounts(results).map((v) => {
@@ -375,16 +443,11 @@ export function Workbench({
           </div>
           {plan && (
             <div className="flex shrink-0 items-center gap-3">
-              <p className="text-small text-text-secondary">
-                <span className="font-medium text-text tabular-nums">
-                  {used} of {client.nextRoundSlots}
-                </span>{" "}
-                ads planned
-              </p>
+              <p className="text-small font-medium text-text tabular-nums">{shape?.shape}</p>
               <Button
                 onClick={async () => {
                   try {
-                    await navigator.clipboard.writeText(planAsText(client, plan));
+                    await navigator.clipboard.writeText(planAsText(client, plan, funding?.costs));
                     setCopied(true);
                     setTimeout(() => setCopied(false), 2000);
                   } catch {
@@ -398,6 +461,31 @@ export function Workbench({
             </div>
           )}
         </div>
+
+        {shape && (
+          <p className="mt-2 text-small text-text-secondary">
+            <span className={cn(shape.over && "font-medium text-caution")}>{shape.spend}</span> {PLAN_PROVENANCE}
+          </p>
+        )}
+
+        {budget && (
+          <div className="mt-3 rounded-lg border border-caution bg-caution-soft px-4 py-3 text-small text-text">
+            <p className="font-medium">{budget.title}</p>
+            <ul className={cn("grid gap-1", budget.first.length > 0 && "mt-1.5")}>
+              {budget.first.map((t, i) => (
+                <li key={`f${i}`}>
+                  <span className="font-medium">{i === 0 ? "First" : "Then"}:</span> {t}
+                </li>
+              ))}
+              {budget.waits.map((t, i) => (
+                <li key={`w${i}`} className="text-text-secondary">
+                  <span className="font-medium text-text">Waits:</span> {t}
+                </li>
+              ))}
+            </ul>
+            {budget.rule && <p className="mt-1.5 text-label text-text-muted">{budget.rule}</p>}
+          </div>
+        )}
 
         {backdrop.map((f) => (
           <p key={f.id} className="mt-2 flex items-start gap-1.5 text-body text-text-secondary">
@@ -468,23 +556,27 @@ export function Workbench({
 
         {lines.length > 0 ? (
           <ul className="mt-3 divide-y divide-border rounded-lg border border-border bg-surface shadow-[0_1px_2px_rgba(29,33,41,0.04)]">
-            {lines.map((line, i) =>
-              line.kind === "test" ? (
-                <TestRow
-                  key={`${line.h.id}-${i}`}
-                  client={client}
-                  hypothesis={line.h}
-                  result={line.r}
-                  facts={facts}
-                  item={line.item}
-                  outdated={outdated.has(line.h.id)}
-                  onOpen={openSource}
-                  onOverride={(o) => setOverride(line.h.id, o)}
-                />
-              ) : (
-                <AskRow key={`ask-${i}`} client={client} item={line.item} facts={facts} otherAds={otherAds} onOpen={openSource} />
-              ),
-            )}
+            {lines.map((line, i) => (
+              <Fragment key={line.kind === "test" ? `${line.h.id}-${i}` : `ask-${i}`}>
+                {funding && funding.open > 0 && i === openAt && <OpenRow count={funding.open} fundable={fundableIdeas} roundLabel={client.round.label} />}
+                {line.kind === "test" ? (
+                  <TestRow
+                    client={client}
+                    hypothesis={line.h}
+                    result={line.r}
+                    facts={facts}
+                    item={line.item}
+                    cost={costOf(line.item)}
+                    outdated={outdated.has(line.h.id)}
+                    onOpen={openSource}
+                    onOverride={(o) => setOverride(line.h.id, o)}
+                  />
+                ) : (
+                  <AskRow client={client} item={line.item} facts={facts} otherAds={otherAds} onOpen={openSource} />
+                )}
+              </Fragment>
+            ))}
+            {funding && funding.open > 0 && openAt === -1 && <OpenRow count={funding.open} fundable={fundableIdeas} roundLabel={client.round.label} />}
           </ul>
         ) : (
           <p className="mt-3 rounded-lg border border-border bg-surface p-4 text-body text-text-secondary">

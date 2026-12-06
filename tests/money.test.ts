@@ -1,0 +1,52 @@
+// Run: npm test. The money lines on the page, on the three saved runs. No model calls.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { CLIENTS } from "../src/data/clients";
+import { SAVED } from "../src/data/saved";
+import { analyze } from "../src/lib/analysis";
+import { enforcePlan } from "../src/lib/checks";
+import { dashboardDiff, fundingOrder } from "../src/lib/money";
+import { dashboardCostSentence } from "../src/lib/words";
+
+function setup(id: string) {
+  const client = CLIENTS.find((c) => c.id === id)!;
+  const run = SAVED[id];
+  const { results, otherAds } = analyze(client, run.extraction);
+  const plan = enforcePlan(client, run.extraction, results, otherAds, run.plan).plan;
+  return { client, results, plan, facts: run.extraction.facts };
+}
+
+test("the ad platform alone moves 4 of 12, 6 of 10 and 4 of 8 ads", () => {
+  for (const [id, want] of [["northpeak", 4], ["daily-crunch", 6], ["hush", 4]] as const) {
+    const { results, plan } = setup(id);
+    assert.equal(dashboardDiff(results, plan).movedSlots, want, id);
+  }
+});
+
+test("a rerun of unchanged ads needs money, not a slot", () => {
+  const { client, results, plan, facts } = setup("hush");
+  const f = fundingOrder(client, results, facts, plan);
+  assert.equal(f.made, 2);
+  assert.equal(f.open, 6);
+  assert.equal(Math.round(f.planSpend), 7367);
+});
+
+test("at Round 1's budget, Hush shoots the gifting ads and new ideas, and both reruns wait", () => {
+  const { client, results, plan, facts } = setup("hush");
+  const f = fundingOrder(client, results, facts, plan);
+  assert.deepEqual(
+    f.funded.map((x) => (x.kind === "ideas" ? `ideas:${x.count}` : x.cost.item.action)),
+    ["new_bet", "ideas:4"],
+  );
+  assert.deepEqual(f.waits.map((c) => c.item.hypothesisId), ["h1", "h3"]);
+  assert.match(dashboardCostSentence(client, results, plan), /None of the 6 ads came in under the \$45 target\./);
+});
+
+test("a retest that changes a second variable needs new ads", () => {
+  const { client, results, plan, facts } = setup("daily-crunch");
+  const f = fundingOrder(client, results, facts, plan);
+  const jo = f.costs.find((c) => c.item.hypothesisId === "h2")!;
+  assert.equal(jo.newAds, 2);
+  assert.equal(jo.rerunAds.length, 0);
+});
