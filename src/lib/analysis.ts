@@ -127,11 +127,50 @@ export function allowedActions(result: Omit<HypothesisResult, "allowedActions">)
   if (has("confounded_design") || has("uneven_context") || has("different_dates") || has("uneven_spend")) return ["retest", "stop"];
   if (blocked) return ["rework", "stop"];
 
+  // A rule may cover the winner: making more stays allowed, remaking it is allowed too.
+  const unsure = has("rule_unplaced");
   const winner = result.winner === "a" ? result.a : result.b;
-  if (winner.targetStatus === "beats") return ["scale"];
+  if (winner.targetStatus === "beats") return unsure ? ["scale", "rework"] : ["scale"];
   if (winner.targetStatus === "misses") return ["rework", "stop"];
-  return ["scale", "retest"];
+  return unsure ? ["scale", "retest", "rework"] : ["scale", "retest"];
 }
+
+// ---------- rules the reading did not tie to an ad ----------
+
+/** Plain English words that carry no rule content. Generic, not tuned to the sample clients. */
+const STOP_WORDS = new Set([
+  "about", "after", "again", "already", "always", "anything", "around", "before", "being", "between", "cannot",
+  "could", "during", "either", "every", "everything", "nothing", "please", "really", "should", "something",
+  "still", "their", "there", "these", "thing", "things", "those", "through", "until", "where", "which", "while",
+  "without", "would",
+]);
+const MIN_RULE_WORD = 6;
+
+function sameWord(a: string, b: string): boolean {
+  if (a === b) return true;
+  const [s, l] = a.length < b.length ? [a, b] : [b, a];
+  return s.length >= MIN_RULE_WORD - 1 && (l === `${s}s` || l === `${s}es`);
+}
+
+/**
+ * A phrase the rule quotes ("clinically proven") or a long word from it
+ * ("competitors") that also appears in the ad's name or tags. Words come from
+ * the verbatim quote only: the model's summary often names the allowed
+ * alternative, which would match ads the rule does not touch.
+ */
+export function ruleWordIn(rule: ClientFact, ad: Ad): string | null {
+  const adText = `${ad.name} ${Object.values(ad.tags).join(" ")}`.toLowerCase();
+  for (const m of rule.source.quote.matchAll(/["“]([^"”]{4,60})["”]/g)) {
+    const phrase = m[1].toLowerCase().trim();
+    if (adText.includes(phrase)) return phrase;
+  }
+  const adWords = adText.match(/[a-z]+/g) ?? [];
+  const ruleWords = (rule.source.quote.toLowerCase().match(/[a-z]+/g) ?? []).filter(
+    (w) => w.length >= MIN_RULE_WORD && !STOP_WORDS.has(w),
+  );
+  return ruleWords.find((w) => adWords.some((x) => sameWord(w, x))) ?? null;
+}
+
 
 /** Share of next round's slots that ride on one answer, as in the sample plans (5 of 12, 3 of 10). */
 const SLOTS_ON_ONE_ANSWER = 0.4;
@@ -245,10 +284,26 @@ function finish(
 
   if (winner) {
     const winnerIds = winner === "a" ? a.adIds : b.adIds;
+    const winnerAds = winner === "a" ? adsA : adsB;
     for (const f of facts) {
       if (f.kind !== "constraint") continue;
       const hit = f.adIds.filter((id) => winnerIds.includes(id));
-      if (hit.length > 0) flags.push({ type: "constraint_on_winner", factId: f.id, adIds: hit });
+      if (hit.length > 0) {
+        flags.push({ type: "constraint_on_winner", factId: f.id, adIds: hit });
+        continue;
+      }
+      // Not tied to a winning ad. Say so when the rule may still cover it, rather than pass it.
+      if (f.adIds.length === 0 && f.hypothesisIds.includes(h.id)) {
+        flags.push({ type: "rule_unplaced", factId: f.id, how: "test" });
+        continue;
+      }
+      for (const ad of winnerAds) {
+        const word = ruleWordIn(f, ad);
+        if (word) {
+          flags.push({ type: "rule_unplaced", factId: f.id, how: "words", word, adId: ad.id });
+          break;
+        }
+      }
     }
   }
 

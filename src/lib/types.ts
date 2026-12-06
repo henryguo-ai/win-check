@@ -106,7 +106,13 @@ export type Flag =
   | { type: "uneven_spend"; shareA: number }
   | { type: "uneven_context"; factId: string; shareA: number; shareB: number }
   | { type: "shared_context"; factId: string; share: number }
-  | { type: "constraint_on_winner"; factId: string; adIds: string[] };
+  | { type: "constraint_on_winner"; factId: string; adIds: string[] }
+  /**
+   * A rule may cover the winner but the reading did not tie it to a winning ad.
+   * "test": the rule names this test and no ad. "words": a word the rule quotes
+   * appears in a winning ad's name or tags.
+   */
+  | { type: "rule_unplaced"; factId: string; how: "test" | "words"; word?: string; adId?: string };
 
 export type PlanAction = "scale" | "retest" | "rework" | "stop" | "new_bet";
 

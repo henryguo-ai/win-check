@@ -493,7 +493,8 @@ export function Workbench({
         )}
         {lines.length > 0 && (
           <p className="mt-2 text-label text-text-muted">
-            A tick means nothing in the files read counts against the test. The tool can&apos;t see what nobody wrote down.
+            A tick means nothing in the files read counts against the test. A question mark means a client rule may apply and
+            a person should look. The tool can&apos;t see what nobody wrote down.
           </p>
         )}
       </section>

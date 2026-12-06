@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { TestsBoard } from "@/components/tests-board";
+import { scoreControls, testsOnlyScore } from "@/data/controls";
 import { EXAM_CLIENT_ID, PLANTED, RUNS_PER_CASE } from "@/data/expected";
 
 export const metadata: Metadata = { title: "How Win Check is tested" };
@@ -18,7 +19,10 @@ const CHECKS = [
 ];
 
 const NOTES = [
-  ["What counts as right", "The verdict, the next step and the reason all have to match the answer, on every run."],
+  [
+    "What counts as right",
+    "The verdict, the next step and the reason all have to match the answer, on every run. A run with a paraphrased quote, a made-up ad or an extra test counts as wrong on every case.",
+  ],
   [
     "Why practice and exam",
     "I wrote the cases, so a prompt adjusted until it passes them proves little. The prompt may be adjusted on two clients only. The third is run once, after the prompt stops changing.",
@@ -27,6 +31,11 @@ const NOTES = [
 ];
 
 const EXAM_CASES = PLANTED.filter((p) => p.clientId === EXAM_CLIENT_ID).length;
+// Computed when the page builds, from the saved runs. Nothing here is typed in by hand.
+const CONTROLS = scoreControls();
+const CAUGHT = CONTROLS.filter((c) => c.failedCases.length > 0);
+const SLIPPED = CONTROLS.filter((c) => c.failedCases.length === 0);
+const FLOOR = testsOnlyScore();
 const EYEBROW = "text-small font-medium text-accent";
 
 export default function TestsPage() {
@@ -69,6 +78,34 @@ export default function TestsPage() {
         </dl>
       </TestsBoard>
 
+      <section aria-labelledby="controls-title" className="mt-12">
+        <h2 id="controls-title" className={EYEBROW}>
+          Can the scoring fail?
+        </h2>
+        <p className="mt-1 max-w-[760px] text-body text-text-secondary">
+          A score that never fails proves little. So I took the AI&apos;s saved readings, broke one of the three runs by
+          hand in one way at a time, and scored them like the real runs. These broken readings are mine. They are not AI
+          output.
+        </p>
+        <p className="mt-3 text-title text-text">
+          {CAUGHT.length} of {CONTROLS.length} broken readings fail. {SLIPPED.length} still pass.
+        </p>
+        <ul className="mt-2 grid gap-1 rounded-lg bg-surface-muted p-4 text-small sm:grid-cols-2">
+          {CONTROLS.map(({ control, failedCases }) => (
+            <li key={control.id} className="flex gap-2">
+              <span className={failedCases.length > 0 ? "w-24 shrink-0 text-good" : "w-24 shrink-0 font-medium text-caution"}>
+                {failedCases.length > 0 ? "Caught" : "Not caught"}
+              </span>
+              <span className="text-text-secondary">{control.what}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 max-w-[760px] text-small text-text-secondary">
+          The floor: a reading that maps every test right but takes nothing from the call notes scores {FLOOR.right} of{" "}
+          {FLOOR.total}. The other {FLOOR.total - FLOOR.right} cases need the call notes.
+        </p>
+      </section>
+
       <div className="mt-12 grid gap-6 lg:grid-cols-2">
         <section aria-labelledby="checks-title">
           <h2 id="checks-title" className={EYEBROW}>
@@ -106,7 +143,11 @@ export default function TestsPage() {
               call notes are short written notes. A brief that only lists concepts, or a full recorder transcript, has not been
               tried.
             </li>
-            <li>The code has its own 15 unit tests, run with npm test. They are not shown on this page.</li>
+            <li>
+              A rule summary that says the opposite of its quote passes every check. The quote sits next to every rule so a
+              person can catch it.
+            </li>
+            <li>The code has its own unit tests, run with npm test. They are not shown on this page.</li>
           </ul>
         </section>
       </div>

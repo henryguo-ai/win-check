@@ -95,7 +95,7 @@ export function adSentence(s: { label: string; adIds: string[]; cpa: number | nu
 export type Tone = "good" | "caution" | "serious" | "neutral" | "accent";
 
 export type Reading = {
-  key: "held_up" | "other_way" | "blocked" | "not_clean" | "same" | "thin" | "untestable" | "overruled";
+  key: "held_up" | "other_way" | "check_rule" | "blocked" | "not_clean" | "same" | "thin" | "untestable" | "overruled";
   /** One of four plain verdicts, or the strategist's own call. */
   label: string;
   tone: Tone;
@@ -175,6 +175,15 @@ function computedReading(r: HypothesisResult): Reading {
     };
   }
 
+  if (hasFlag(r, "rule_unplaced")) {
+    return {
+      key: "check_rule",
+      label: "Proven, check a rule",
+      tone: "caution",
+      headline: `${cap(won)} beat ${lost}, but a client rule may cover it.`,
+    };
+  }
+
   if (r.verdict === "supported") {
     return { key: "held_up", label: "Proven", tone: "good", headline: `${cap(won)} beat ${lost}.` };
   }
@@ -186,7 +195,8 @@ function computedReading(r: HypothesisResult): Reading {
   };
 }
 
-export type CheckState = "pass" | "fail" | "na";
+/** "look": a rule may apply and the code could not place it. A person has to check. */
+export type CheckState = "pass" | "fail" | "look" | "na";
 
 /** The three checks every test goes through, in the order the page names them. */
 export const CHECK_NAMES = ["Enough purchases", "A fair test", "Still allowed"] as const;
@@ -200,7 +210,13 @@ export function checksFor(r: HypothesisResult): [CheckState, CheckState, CheckSt
   const enough: CheckState = r.verdict === "too_thin" ? "fail" : "pass";
   const fair: CheckState = hasFlag(r, ...NOT_FAIR) ? "fail" : "pass";
   const hasWinner = r.verdict === "supported" || r.verdict === "contradicted";
-  const allowed: CheckState = !hasWinner ? "na" : hasFlag(r, "constraint_on_winner") ? "fail" : "pass";
+  const allowed: CheckState = !hasWinner
+    ? "na"
+    : hasFlag(r, "constraint_on_winner")
+      ? "fail"
+      : hasFlag(r, "rule_unplaced")
+        ? "look"
+        : "pass";
   return [enough, fair, allowed];
 }
 
@@ -209,6 +225,7 @@ const ORDER: Record<Reading["key"], number> = {
   held_up: 0,
   other_way: 0,
   overruled: 1,
+  check_rule: 1,
   blocked: 2,
   not_clean: 3,
   thin: 4,
@@ -270,6 +287,12 @@ export function flagSentence(flag: Flag, r: HypothesisResult, h: Hypothesis | un
       return `Both sides ran through it for about ${pct(flag.share)} of their spend. It does not favour either side, but it moves the absolute numbers.`;
     case "constraint_on_winner":
       return `${flag.adIds.join(", ")} falls under this rule.`;
+    case "rule_unplaced": {
+      const ids = (r.winner === "b" ? r.b : r.a).adIds.join(", ");
+      return flag.how === "test"
+        ? `The notes tie this rule to this test but name no ad. Check ${ids} against it before making more.`
+        : `"${flag.word}" from the rule matches a word in ${flag.adId}'s name or tags. Check it before making more.`;
+    }
   }
 }
 
@@ -280,6 +303,7 @@ export const FLAG_TITLE: Record<Flag["type"], string> = {
   uneven_context: "Something outside the ads hit one side more",
   shared_context: "Something outside the ads hit both sides",
   constraint_on_winner: "A client rule covers the winner",
+  rule_unplaced: "A client rule may cover the winner",
 };
 
 export type Finding = {
@@ -348,6 +372,12 @@ export function finding(r: HypothesisResult, h: Hypothesis | undefined, facts: C
       reason = fact ? firstSentence(fact.summary) : "A client rule covers the winning ad.";
       break;
     }
+    case "check_rule": {
+      const flag = flagOf("rule_unplaced");
+      const fact = factOf(flag);
+      reason = flag ? `${fact ? `${firstSentence(fact.summary)} ` : ""}${flagSentence(flag, r, h)}` : "";
+      break;
+    }
     case "held_up":
     case "other_way": {
       const p = r.pValue ?? 1;
@@ -369,8 +399,11 @@ export function headlineSentence(results: HypothesisResult[]): string {
   const n = results.length;
   if (n === 0) return "No tests were found in the briefs for this round.";
   const proven = results.filter((r) => ["held_up", "other_way"].includes(reading(r).key)).length;
-  if (proven === 0) return n === 1 ? "The one test gave no win you can build on yet." : `None of the ${n} tests gave a win you can build on yet.`;
-  return `${proven} of ${n} ${n === 1 ? "test" : "tests"} gave a win you can build on.`;
+  const toCheck = results.filter((r) => reading(r).key === "check_rule").length;
+  const check = toCheck === 0 ? "" : ` ${toCheck} ${toCheck === 1 ? "win needs" : "wins need"} a client rule checked first.`;
+  if (proven === 0)
+    return (n === 1 ? "The one test gave no win you can build on yet." : `None of the ${n} tests gave a win you can build on yet.`) + check;
+  return `${proven} of ${n} ${n === 1 ? "test" : "tests"} gave a win you can build on.${check}`;
 }
 
 /**
@@ -466,6 +499,12 @@ export function verdictCounts(results: HypothesisResult[]): VerdictCount[] {
     { label: "No difference", tone: "neutral", count: count("same"), meaning: "Enough data to say the two are level." },
   ];
   const extra: VerdictCount[] = [
+    {
+      label: "Proven, check a rule",
+      tone: "caution" as Tone,
+      count: count("check_rule"),
+      meaning: "A client rule may cover the winner. Look before making more.",
+    },
     { label: "Your call", tone: "neutral" as Tone, count: count("overruled"), meaning: "You overruled the tool, with a reason." },
     { label: "Can't be tested", tone: "neutral" as Tone, count: count("untestable"), meaning: "One side has no ads or no spend." },
   ].filter((v) => v.count > 0);

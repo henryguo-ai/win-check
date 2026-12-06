@@ -9,6 +9,8 @@ import { REFERENCE_PLANS } from "../src/data/reference-plans";
 import { analyze, findConfounds, shareInWindow } from "../src/lib/analysis";
 import { checkExtraction, enforcePlan, quoteIsVerbatim } from "../src/lib/checks";
 import { binomialTwoSidedP, poissonRange, purchasesNeeded, wilson } from "../src/lib/stats";
+import { checksFor, headlineSentence, reading } from "../src/lib/words";
+import { scoreControls, testsOnlyScore } from "../src/data/controls";
 
 const near = (got: number, want: number, tol = 0.001) => assert.ok(Math.abs(got - want) < tol, `${got} is not ${want}`);
 
@@ -138,4 +140,26 @@ test("the exam client holds 5 of the 17 cases and practice holds 12", () => {
   const exam = PLANTED.filter((p) => p.clientId === EXAM_CLIENT_ID).length;
   assert.equal(exam, 5);
   assert.equal(PLANTED.length - exam, 12);
+});
+
+test("a ban the reading ties to no ad turns Still allowed into a question, not a tick", () => {
+  const np = getClient("northpeak")!;
+  const ex = structuredClone(REFERENCE.northpeak);
+  for (const f of ex.facts) if (f.kind === "constraint") f.adIds = [];
+  const r = analyze(np, ex).results.find((x) => x.hypothesisId === "h3")!;
+  assert.equal(reading(r).key, "check_rule");
+  assert.equal(checksFor(r)[2], "look");
+  assert.ok(r.allowedActions.includes("rework"));
+  // Today's pages are unchanged: the saved readings tie both bans to their ads.
+  assert.equal(headlineSentence(analyze(np, REFERENCE.northpeak).results), "1 of 4 tests gave a win you can build on.");
+});
+
+test("the scoring fails readings broken by hand", () => {
+  const results = scoreControls();
+  const caught = results.filter((c) => c.failedCases.length > 0).map((c) => c.control.id);
+  assert.ok(caught.includes("ban-not-tied"));
+  assert.ok(caught.includes("quote-paraphrased"));
+  assert.ok(caught.includes("extra-ad"));
+  assert.equal(caught.length, 19);
+  assert.equal(testsOnlyScore().right, 8);
 });

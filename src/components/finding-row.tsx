@@ -55,6 +55,7 @@ import { Chip } from "./ui/chip";
 const READING_ICON: Record<Reading["key"], typeof CircleCheck> = {
   held_up: CircleCheck,
   other_way: CircleCheck,
+  check_rule: CircleHelp,
   blocked: Ban,
   not_clean: CircleHelp,
   thin: CircleHelp,
@@ -87,7 +88,7 @@ function ChecksLine({ states, tone }: { states: [CheckState, CheckState, CheckSt
   return (
     <ul aria-label="The three checks" className="flex flex-wrap items-center gap-x-4 gap-y-1">
       {states.map((state, i) => {
-        const Icon = state === "pass" ? CircleCheck : state === "fail" ? CircleX : CircleMinus;
+        const Icon = state === "pass" ? CircleCheck : state === "fail" ? CircleX : state === "look" ? CircleHelp : CircleMinus;
         return (
           <li
             key={CHECK_NAMES[i]}
@@ -95,12 +96,15 @@ function ChecksLine({ states, tone }: { states: [CheckState, CheckState, CheckSt
               "inline-flex items-center gap-1 text-small",
               state === "pass" && "text-text-secondary",
               state === "fail" && cn("font-medium", FAIL_TONE[tone]),
+              state === "look" && "font-medium text-caution",
               state === "na" && "text-text-muted",
             )}
           >
             <Icon size={15} aria-hidden="true" className={cn("shrink-0", state === "pass" && "text-good")} />
             {CHECK_NAMES[i]}
-            <span className="sr-only">{state === "pass" ? ": passed" : state === "fail" ? ": failed" : ": nothing to check"}</span>
+            <span className="sr-only">
+              {state === "pass" ? ": passed" : state === "fail" ? ": failed" : state === "look" ? ": check a client rule" : ": nothing to check"}
+            </span>
           </li>
         );
       })}

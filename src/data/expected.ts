@@ -4,6 +4,8 @@
 // and reports which situations were caught.
 
 import { analyze } from "@/lib/analysis";
+import { checkExtraction } from "@/lib/checks";
+import { REFERENCE } from "./reference";
 import { reading, type Reading } from "@/lib/words";
 import type { Client, ClientFact, Extraction, Flag, Hypothesis, HypothesisResult, PlanAction } from "@/lib/types";
 
@@ -35,6 +37,10 @@ function findTest(ctx: Ctx, a: string[], b: string[]): { h: Hypothesis; r: Hypot
     if (!best || score > best.score) best = { h, score, swapped: crossed > straight };
   }
   if (!best || best.score < 0.99) return null;
+  // Every expected ad is there. Also require nothing extra on either side.
+  const same = (xs: string[], ys: string[]) => new Set(xs).size === new Set(ys).size && xs.every((x) => ys.includes(x));
+  const [sideA, sideB] = best.swapped ? [best.h.armB, best.h.armA] : [best.h.armA, best.h.armB];
+  if (!same(a, sideA.adIds) || !same(b, sideB.adIds)) return null;
   const r = ctx.results.find((x) => x.hypothesisId === best.h.id);
   return r ? { h: best.h, r, swapped: best.swapped } : null;
 }
@@ -270,9 +276,30 @@ export type CaseTally = {
   counts: boolean;
 };
 
+/**
+ * Problems with a reading as a whole: a failed check (a paraphrased quote, an ad
+ * that does not exist) or a test the briefs never set up. A run with any of
+ * these counts as wrong on every case, however its verdicts come out.
+ */
+export function runProblems(client: Client, ex: Extraction): string[] {
+  const problems = checkExtraction(client, ex)
+    .filter((c) => c.failures.length > 0)
+    .map((c) => c.failures[0]);
+  const want = REFERENCE[client.id]?.hypotheses.length;
+  if (want !== undefined && ex.hypotheses.length !== want) {
+    problems.push(`The reading found ${ex.hypotheses.length} tests. The briefs set up ${want}.`);
+  }
+  return problems;
+}
+
 /** Scores several readings of one client, case by case. */
 export function tally(client: Client, readings: Extraction[]): CaseTally[] {
-  const perRun = readings.map((ex) => evaluate(client, ex));
+  const perRun = readings.map((ex) => {
+    const problems = runProblems(client, ex);
+    return evaluate(client, ex).map((x) =>
+      problems.length === 0 ? x : { ...x, outcome: { pass: false, got: `The reading failed a check: ${problems[0]}` } },
+    );
+  });
   return PLANTED.filter((p) => p.clientId === client.id).map((planted, i) => {
     const outcomes = perRun.map((run) => run[i].outcome);
     const right = outcomes.filter((o) => o.pass).length;
