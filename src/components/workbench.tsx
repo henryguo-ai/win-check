@@ -11,7 +11,6 @@ import {
   CircleX,
   Copy,
   FileText,
-  LoaderCircle,
   MessageCircleQuestion,
   Phone,
   Play,
@@ -46,6 +45,7 @@ import { cn } from "@/lib/cn";
 import { ChecksList } from "./checks-list";
 import { AskRow, OpenRow, TestRow } from "./finding-row";
 import { ExampleCase, pickCase } from "./example-case";
+import { RunProgress, RunProgressLine, type RunStep } from "./run-progress";
 import { Scorecard } from "./scorecard";
 import { Quote, shortDate } from "./quote";
 import { SourceDrawer } from "./source-drawer";
@@ -62,7 +62,7 @@ export type Run = {
   draftedWith: string;
 };
 
-type Status = { step: "idle" } | { step: "reading" } | { step: "drafting" } | { step: "error"; message: string };
+type Status = { step: "idle" } | RunStep | { step: "error"; message: string };
 
 const NOTE_ID = "added-note";
 const NOTE_MAX = 1500;
@@ -205,8 +205,8 @@ export function Workbench({
     setOverrides((all) => ({ ...all, [clientId]: { ...all[clientId], [hypothesisId]: o } }));
   }
 
-  async function draft(id: string, extraction: Extraction, note: Run["note"], withOverrides: Overrides, meta: RunMeta) {
-    setStatus({ step: "drafting" });
+  async function draft(id: string, extraction: Extraction, note: Run["note"], withOverrides: Overrides, meta: RunMeta, read = false) {
+    setStatus({ step: "drafting", since: Date.now(), read });
     const active = Object.fromEntries(Object.entries(withOverrides).filter(([, v]) => v));
     const res = await post<{ plan: Plan; meta: RunMeta }>("/api/plan", { clientId: id, note, extraction, overrides: active });
     setRuns((all) => ({
@@ -219,12 +219,12 @@ export function Workbench({
   async function readAndDraft(note: Run["note"]) {
     const id = clientId;
     try {
-      setStatus({ step: "reading" });
+      setStatus({ step: "reading", since: Date.now() });
       const res = await post<{ extraction: Extraction; meta: RunMeta }>("/api/extract", { clientId: id, note });
       // A new reading has new test ids, so earlier calls by the strategist no longer apply.
       setOverrides((all) => ({ ...all, [id]: {} }));
       setRuns((all) => ({ ...all, [id]: { extraction: res.extraction, plan: null, meta: res.meta, note, draftedWith: "{}" } }));
-      await draft(id, res.extraction, note, {}, res.meta);
+      await draft(id, res.extraction, note, {}, res.meta, true);
     } catch (err) {
       setStatus({ step: "error", message: err instanceof Error ? err.message : "The run failed. Try again." });
     }
@@ -407,14 +407,7 @@ export function Workbench({
         onOpenDoc={(docId) => setSource({ docId, quote: "" })}
       />
 
-      {busy && (
-        <p role="status" className="mt-3 flex items-center gap-2 rounded-lg bg-accent-soft px-4 py-2.5 text-small text-text">
-          <LoaderCircle size={14} className="shrink-0 animate-spin" aria-hidden="true" />
-          {status.step === "reading"
-            ? `The agent is reading ${client.docs.length} documents. This takes up to a minute.`
-            : "The counting is done. The agent is drafting the plan."}
-        </p>
-      )}
+      {(status.step === "reading" || status.step === "drafting") && <RunProgress run={status} docs={client.docs.length} />}
 
       {!busy && run.note && change && (
         <div role="status" className="mt-3 rounded-lg border border-accent bg-accent-soft px-4 py-3">
@@ -489,13 +482,8 @@ export function Workbench({
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2" aria-live="polite">
           <p className="text-small text-text-secondary">
-            {busy ? (
-              <span className="inline-flex items-center gap-1.5 text-text">
-                <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />
-                {status.step === "reading"
-                  ? `The agent is reading ${client.docs.length} documents. This takes up to a minute.`
-                  : "The counting is done. The agent is drafting the plan."}
-              </span>
+            {status.step === "reading" || status.step === "drafting" ? (
+              <RunProgressLine run={status} docs={client.docs.length} />
             ) : byHand ? (
               <>
                 <strong className="font-semibold text-text">This is a hand-written example</strong> of what the agent produces. The
