@@ -437,7 +437,7 @@ export function Workbench({
             </h2>
           </div>
           {plan && (
-            <div className="flex shrink-0 items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <p className="text-small font-medium text-text tabular-nums">{shape?.shape}</p>
               <Button
                 onClick={async () => {
