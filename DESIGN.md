@@ -224,9 +224,10 @@ why. The page answers it as one list. Each line is a number of ads, what to make
 and the one reason for it. Everything that backs a line up stays shut until someone
 asks for it.
 
-A first-time reader has a question before that one: what is this. So the page opens
-with one sentence and three steps that say what the tool reads, what it checks and
-what it gives back. Only then does it show a result.
+The page opens like the strategist's own work surface, not like a product
+introduction: which client, which round, what was read for it and where each file
+comes from. The one-page write-up introduces the product; the page does not do it
+again. Only then does it show a result.
 
 Who uses it: a strategist who owns one to three accounts. When: once per round, for
 ten minutes, before writing the next brief. Main job on the page: read what is
@@ -246,7 +247,7 @@ as the only signal.
 
 - **Background and Surface (#FFFFFF), Surface muted (#F6F8F9):** the page, the list card, and the quiet blocks (steps, rules, questions).
 - **Text (#1D2129), Text secondary (#4E5969), Text muted (#667085):** three levels only.
-- **Primary / Accent (#3359B5):** the rule across the top of the page, small section labels, buttons, links, the selected client. Accent soft (#EBEFF9) is the background of the one block that names the three checks.
+- **Primary / Accent (#3359B5):** the rule across the top of the page, small section labels, buttons, links, the selected client. Accent soft (#EBEFF9) is the background of the simulate-a-note form and of a status line.
 - **Good / Caution / Serious / Critical:** "proven", "not proven yet", "proven, but blocked", "failed check". Each has a soft background for chips and tiles.
 - **Mark (#3359B5):** the single color for data marks. Both sides of a comparison use it. The row label says which side is which.
 - **Highlight (#FFF1A8):** the quoted span inside a source document.
@@ -256,19 +257,20 @@ as the only signal.
 Inter throughout, with tabular figures wherever numbers line up. Size does the work
 of hierarchy, not weight: the big sizes are set at regular weight (400).
 
-- **Hero (40px):** the page title, once per page. Also the big count on a tile.
-- **Display (30px):** the headline of each section ("1 of 4 tests gave a win you can build on") and the number of ads on a row.
-- **Lead (22px):** the wordmark, and Display's stand-in on a phone.
+- **Hero (40px):** the headline of what the round proved ("1 of 4 tests gave a win you can build on"), once per page. Also the big count on a tile.
+- **Display (30px):** the plan heading and the number of ads on a row.
+- **Lead (22px):** the wordmark, the line under the round headline, and Display's stand-in on a phone.
 - **Title (17px, medium):** the title of a row, the two costs on a row, the sentence under the page title.
 - **Body (14px), Small (13px), Label (12px):** everything a reader gets to second.
 - **Eyebrow (13px, medium, accent):** the small label above a section headline. Sentence case. Nothing is set in all caps.
 
 ## Layout
 
-One column, 1040px at most, read top to bottom: the wordmark row, the page title
-and one sentence, three blocks that say what the tool reads, checks and gives, the
-sample clients, what last round proved (one headline and four counts), the plan as
-one list, rules and questions, and a short footer on how the page was made. Each
+One column, 1040px at most, read top to bottom: the wordmark row with one sentence
+on what the tool is for, the client picker with one line of facts about the round,
+the three sources read for the round, what last round proved (one headline, the
+ad-platform comparison line, four counts), the plan as one list with a footnote on
+what a tick means, rules and questions, and a short footer on how the page was made. Each
 row of the plan reads left to right: how many ads, what to make, and the verdict
 chip at the far right. Under the title sit the two costs with the three checks,
 then the reason. Rows share one card and are separated by a 1px line. Spacing
@@ -288,11 +290,10 @@ surface ring, a 2px range line, a 1px target line.
 
 ## Components
 
-- **Wordmark row:** "Win Check" and what it is, with the sample-data notice and the link to the test page at the right.
-- **Page title:** one line in Hero that says what the tool is for, and one sentence under it.
-- **Step blocks:** three blocks under the title. What it reads, the three checks every win goes through, what it gives you. The middle one sits on accent soft because the checks are the product. It is the only place the page explains itself.
+- **Wordmark row:** "Win Check" and one sentence on who it is for, with the link to the test page at the right.
+- **Sources row:** "Read for Round N", the sample-data notice at the right, and three cells: performance data, briefs, call notes, each with a count and where it comes from in real use. A cell opens the rows or the documents. The call-notes cell holds the one button that simulates a new note; it opens a short form under the row.
 - **Client picker:** one button per sample account, with its stage underneath. The selected one is filled with accent.
-- **What the round proved:** an eyebrow, one headline written by code, and four count tiles: Proven, Proven but blocked, Not proven yet, No difference. A tile with a zero keeps its place and loses its color.
+- **What the round proved:** an eyebrow, one headline written by code, one line under it with how many tests the ad platform alone would call a win (one side 20%+ cheaper per purchase), and four count tiles: Proven, Proven but blocked, Not proven yet, No difference. A tile with a zero keeps its place and loses its color.
 - **Plan heading:** "What to make next" in Display, the number of ads planned and the one button to copy the plan. An outside event that touched every ad gets one line here.
 - **Status line:** one small line under the heading that says who wrote what is on screen (a person, for the hand-written example, or the AI) and holds the button to run the AI.
 - **Plan row:** the number of ads in Display at the left, then the plan's title, the two costs with the purchases behind them, the three checks as three marks (passed, failed, nothing to check), and one or two sentences that name both sides and give the single reason for the verdict. The verdict chip sits at the right. One text button opens the evidence.
