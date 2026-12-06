@@ -218,7 +218,7 @@ export function Workbench({
   async function readAndDraft(note: Run["note"]) {
     const id = clientId;
     try {
-      setStatus({ step: "reading", since: Date.now() });
+      setStatus({ step: "reading", since: Date.now(), docs: base.docs.length + (note ? 1 : 0) });
       const res = await post<{ extraction: Extraction; meta: RunMeta }>("/api/extract", { clientId: id, note });
       // A new reading has new test ids, so earlier calls by the strategist no longer apply.
       setOverrides((all) => ({ ...all, [id]: {} }));

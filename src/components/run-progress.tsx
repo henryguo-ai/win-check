@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 
 /** Where a run is. `since` is when the current step started; `read` is whether this run began by reading the documents. */
-export type RunStep = { step: "reading"; since: number } | { step: "drafting"; since: number; read: boolean };
+export type RunStep = { step: "reading"; since: number; docs: number } | { step: "drafting"; since: number; read: boolean };
 
 type Step = { key: string; who: "agent" | "code"; label: string };
 
@@ -16,6 +16,8 @@ function stepsFor(run: RunStep, docs: number): Step[] {
   ];
   // A redraft reuses the last reading, so it starts at the plan.
   if (run.step === "drafting" && !run.read) return draft;
+  // While reading, the count includes a note that is not on the page yet.
+  if (run.step === "reading") docs = run.docs;
   return [
     { key: "read", who: "agent", label: `Read ${docs} documents` },
     { key: "check-read", who: "code", label: "Check every quote" },
