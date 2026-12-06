@@ -52,3 +52,15 @@ test("a retest that changes a second variable needs new ads", () => {
   assert.equal(jo.newAds, 2);
   assert.equal(jo.rerunAds.length, 0);
 });
+
+test("reruns that don't pay back on the account's money wait on the client", () => {
+  const want = { northpeak: 0, "daily-crunch": 0, hush: 4 } as const;
+  for (const id of ["northpeak", "daily-crunch", "hush"] as const) {
+    const { client, results, plan, facts } = setup(id);
+    const f = fundingOrder(client, results, facts, plan);
+    assert.equal(f.clientPays, want[id], id);
+    // Only reruns can wait on the client, and only thin ones.
+    assert.ok(f.clientPays <= f.rerun, id);
+    for (const c of f.costs) if (c.clientPays) assert.equal(c.item.action, "retest", id);
+  }
+});

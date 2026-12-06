@@ -75,11 +75,15 @@ const NOTE_EXAMPLES: Record<string, string[]> = {
   ],
 };
 
-/** The next round's ad slots as squares: filled for a new ad, outlined for a rerun, dashed for open. */
-function SlotStrip({ used, rerun, open }: { used: number; rerun: number; open: number }) {
+/**
+ * The next round's ad slots as squares: filled for a new ad, outlined for a
+ * rerun, outlined in amber for a rerun the client has to pay for, dashed for open.
+ */
+function SlotStrip({ used, rerun, clientPays, open }: { used: number; rerun: number; clientPays: number; open: number }) {
   const cells = [
     ...Array.from({ length: Math.max(0, used - rerun) }, () => "new"),
-    ...Array.from({ length: rerun }, () => "rerun"),
+    ...Array.from({ length: rerun - clientPays }, () => "rerun"),
+    ...Array.from({ length: clientPays }, () => "ask"),
     ...Array.from({ length: open }, () => "open"),
   ];
   return (
@@ -91,6 +95,7 @@ function SlotStrip({ used, rerun, open }: { used: number; rerun: number; open: n
             "h-3.5 w-3.5 rounded-[3px]",
             k === "new" && "bg-accent",
             k === "rerun" && "border-2 border-accent bg-surface",
+            k === "ask" && "border-2 border-caution bg-surface",
             k === "open" && "border border-dashed border-text-muted bg-surface",
           )}
         />
@@ -469,7 +474,7 @@ export function Workbench({
         {shape && (
           <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-small">
             <span className="inline-flex items-center gap-2.5">
-              {funding && <SlotStrip used={funding.used} rerun={funding.rerun} open={funding.open} />}
+              {funding && <SlotStrip used={funding.used} rerun={funding.rerun} clientPays={funding.clientPays} open={funding.open} />}
               <span className="font-medium text-text tabular-nums">{shape.shape}</span>
             </span>
           </div>

@@ -10,7 +10,28 @@
 //    Open slots are counted and priced. Code never invents what goes in them.
 
 import { SAME_HIGH, SAME_LOW } from "./stats";
-import type { Client, ClientFact, HypothesisResult, Plan, PlanItem } from "./types";
+import type { Client, ClientFact, HypothesisResult, Plan, PlanAction, PlanItem } from "./types";
+
+/**
+ * Rounds of this client's spend it takes for knowing a too-thin answer to repay
+ * the extra spend that proves it. Null when the test is not too thin.
+ */
+export function paybackRounds(r: HypothesisResult): number | null {
+  return r.moreSpendNeeded !== null && r.worthPerRound !== null && r.worthPerRound > 0 ? r.moreSpendNeeded / r.worthPerRound : null;
+}
+
+/**
+ * From this many rounds, proving a thin result is not worth it on the
+ * account's own money. A rerun then needs the client to pay for the proof.
+ */
+export const CLIENT_PAYS_ROUNDS = 6;
+
+/** A rerun the account's own money doesn't justify: it goes ahead only if the client pays for the proof. */
+export function clientPays(r: HypothesisResult | undefined, action: PlanAction): boolean {
+  if (!r || action !== "retest") return false;
+  const rounds = paybackRounds(r);
+  return rounds !== null && rounds >= CLIENT_PAYS_ROUNDS;
+}
 
 const has = (r: HypothesisResult, ...types: string[]) => r.flags.some((f) => types.includes(f.type));
 
@@ -88,6 +109,8 @@ export type LineCost = {
   leaderBeatTarget: boolean | null;
   /** Retests only. A client ask is tied to this test and nothing else. */
   clientWaiting: boolean;
+  /** Retests only. The proof doesn't pay back on the account's own money, so the rerun needs the client's yes. */
+  clientPays: boolean;
   /** Reruns sized by the stats only. */
   thin: {
     lead: string;
@@ -116,6 +139,7 @@ export function lineCost(client: Client, results: HypothesisResult[], facts: Cli
     spend: item.slots * spendPerAd(client),
     leaderBeatTarget: null,
     clientWaiting: false,
+    clientPays: false,
     thin: null,
   };
   if (!r || item.action !== "retest") return base;
@@ -124,7 +148,8 @@ export function lineCost(client: Client, results: HypothesisResult[], facts: Cli
   const lead = leadSide === "a" ? r.a : r.b;
   const leaderBeatTarget = lead.cpa !== null && lead.cpa < client.targetCpa;
   const clientWaiting = facts.some((f) => f.kind === "request" && f.hypothesisIds.length === 1 && f.hypothesisIds[0] === r.hypothesisId);
-  if (item.slots === 0 || has(r, "confounded_design")) return { ...base, leaderBeatTarget, clientWaiting };
+  const pays = clientPays(r, item.action);
+  if (item.slots === 0 || has(r, "confounded_design")) return { ...base, leaderBeatTarget, clientWaiting, clientPays: pays };
 
   const pairSpend = r.a.spend + r.b.spend;
   const rate = Math.max(1, r.a.purchases + r.b.purchases) / pairSpend;
@@ -141,7 +166,7 @@ export function lineCost(client: Client, results: HypothesisResult[], facts: Cli
       givenUp: (spend * rate * (g - 1)) / (g + 1),
     };
   }
-  return { item, newAds: 0, rerunAds: [...r.a.adIds, ...r.b.adIds], spend, leaderBeatTarget, clientWaiting, thin };
+  return { item, newAds: 0, rerunAds: [...r.a.adIds, ...r.b.adIds], spend, leaderBeatTarget, clientWaiting, clientPays: pays, thin };
 }
 
 /**
@@ -206,6 +231,8 @@ export function fundingOrder(client: Client, results: HypothesisResult[], facts:
     used,
     /** Slots that rerun last round's ads: they need money, not a shoot. */
     rerun: costs.reduce((s, c) => s + (c.rerunAds.length > 0 ? c.item.slots : 0), 0),
+    /** Rerun slots that go ahead only if the client pays for the proof. */
+    clientPays: costs.reduce((s, c) => s + (c.rerunAds.length > 0 && c.clientPays ? c.item.slots : 0), 0),
     open,
     planSpend: costs.reduce((s, c) => s + c.spend, 0),
     funded,

@@ -38,8 +38,10 @@ export function planAsText(
     "",
   ];
   plan.items.forEach((item, i) => {
-    const rerun = costs.find((c) => c.item === item)?.rerunAds ?? [];
-    const count = rerun.length > 0 ? `rerun ${rerun.join(", ")}, no shoot` : adsCount(item.slots);
+    const cost = costs.find((c) => c.item === item);
+    const rerun = cost?.rerunAds ?? [];
+    const count =
+      rerun.length > 0 ? `rerun ${rerun.join(", ")}, ${cost?.clientPays ? "only if the client pays" : "no shoot"}` : adsCount(item.slots);
     lines.push(`${i + 1}. ${ACTION_LABEL[item.action]}: ${item.title} (${count})`);
     const h = item.hypothesisId ? extraction.hypotheses.find((x) => x.id === item.hypothesisId) : undefined;
     const r = h ? results.find((x) => x.hypothesisId === h.id) : undefined;

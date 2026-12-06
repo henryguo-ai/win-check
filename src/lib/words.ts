@@ -4,7 +4,7 @@
 
 import type { Client, ClientFact, Flag, Hypothesis, HypothesisResult, Plan, PlanAction, TargetStatus } from "./types";
 import { ALPHA, SAME_HIGH, SAME_LOW } from "./stats";
-import { adsUnderTarget, dashboardDiff, type Funding, type LineCost, type MoveReason } from "./money";
+import { adsUnderTarget, CLIENT_PAYS_ROUNDS, dashboardDiff, paybackRounds, type Funding, type LineCost, type MoveReason } from "./money";
 import { daysBetween } from "./analysis";
 
 export function money(x: number | null, opts: { cents?: boolean } = {}): string {
@@ -445,7 +445,7 @@ export function finding(r: HypothesisResult, h: Hypothesis | undefined, facts: C
  * The reason on a plan row, cut to what a strategist needs at a glance. The
  * full reason, the odds and the outside events stay in the evidence.
  */
-export function shortReason(r: HypothesisResult): string {
+export function shortReason(r: HypothesisResult, action?: PlanAction): string {
   const read = reading(r);
   const flag = (...types: Flag["type"][]) => r.flags.find((f) => types.includes(f.type));
   switch (read.key) {
@@ -457,9 +457,13 @@ export function shortReason(r: HypothesisResult): string {
       if (r.morePurchasesNeeded !== null && r.moreSpendNeeded !== null) {
         const cost = `About ${int(r.morePurchasesNeeded)} more purchases, roughly ${about(r.moreSpendNeeded)}, to call it.`;
         // When the proof costs more than the answer is worth for a while, say so on the line, not only in the evidence.
-        const rounds = r.worthPerRound && r.worthPerRound > 0 ? r.moreSpendNeeded / r.worthPerRound : null;
-        if (rounds !== null && rounds >= 6)
-          return `${cost} It pays back in ${rounds > 20 ? "more than 20" : `about ${int(rounds)}`} rounds, so it's the client's call.`;
+        const rounds = paybackRounds(r);
+        if (rounds !== null && rounds >= CLIENT_PAYS_ROUNDS) {
+          const pays = `It pays back in ${rounds > 20 ? "more than 20" : `about ${int(rounds)}`} rounds`;
+          if (action === "stop") return `${cost} ${pays}, so it stops here.`;
+          if (action === "retest") return `${cost} ${pays}, so it runs only if the client pays.`;
+          return `${cost} ${pays}, so it's the client's call.`;
+        }
         return cost;
       }
       return "Too few purchases to tell a real gap from luck.";
@@ -702,7 +706,12 @@ export const DASHBOARD_RULE =
 export function planShape(client: Client, f: Funding) {
   const shape = [
     `${f.used} of ${client.nextRoundSlots} ads planned`,
-    f.rerun > 0 ? `${f.rerun} ${f.rerun === 1 ? "is a rerun" : "are reruns"}, no shoot` : "",
+    f.rerun > 0
+      ? f.clientPays === f.rerun
+        ? `${f.rerun} ${f.rerun === 1 ? "is a rerun" : "are reruns"}, only if the client pays`
+        : `${f.rerun} ${f.rerun === 1 ? "is a rerun" : "are reruns"}, no shoot`
+      : "",
+    f.clientPays > 0 && f.clientPays < f.rerun ? `${f.clientPays} only if the client pays` : "",
     f.open > 0 ? `${f.open} open` : "",
   ]
     .filter(Boolean)

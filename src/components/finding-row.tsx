@@ -468,7 +468,7 @@ export function TestRow({
       figures={<ChecksLine states={checksFor(result)} tone={read.tone} />}
       reason={
         <>
-          {found.headline} {shortReason(result)}
+          {found.headline} {shortReason(result, item?.action)}
         </>
       }
       notes={
