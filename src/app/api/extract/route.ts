@@ -7,7 +7,7 @@ import { EXTRACT_SYSTEM, extractUser } from "@/lib/prompts";
 import { ExtractionSchema } from "@/lib/schemas";
 import { allow } from "@/lib/server/limit";
 import { askModel, MODEL, ModelError } from "@/lib/server/model";
-import { errorResponse, NoteSchema, resolveClient } from "@/lib/server/request";
+import { errorResponse, NoteSchema, readBody, resolveClient } from "@/lib/server/request";
 
 export const maxDuration = 300;
 
@@ -16,7 +16,7 @@ const Body = z.object({ clientId: z.string(), note: NoteSchema });
 export async function POST(request: Request) {
   try {
     if (!allow(request)) throw new ModelError("Too many runs from here in a short time. Try again in a few minutes.", 429);
-    const body = Body.parse(await request.json());
+    const body = Body.parse(await readBody(request, 8_000));
     const client = resolveClient(body.clientId, body.note);
 
     const extraction = await askModel({

@@ -34,7 +34,7 @@ Every test gets one of four verdicts: proven, proven but blocked (a client rule 
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # 26 tests on the code, the checks and the money lines
+npm test           # 33 tests on the code, the checks, the money lines and the guardrails
 ```
 
 Without an API key the app shows a hand-written answer key for each sample client and says so on the page. The counting, flags and checks are real either way.
@@ -57,6 +57,19 @@ Open `/tests` in the app. The sample data has 17 cases planted in it with known 
 **Can the scoring fail?** The `/tests` page also scores 21 readings I broke by hand, one fault each, from the saved AI readings. 19 fail and 2 still pass; the page lists which. A reading that maps every test right but takes nothing from the call notes scores 8 of 17. That check led to stricter scoring on Dec 5: a run that fails any check counts as wrong on every case. The saved AI runs still score 17 of 17. The broken readings are labeled as mine, not AI output (`src/data/controls.ts`).
 
 **Limits.** The first prompt draft was written with all three clients in view, so this exam is weaker than one on a client the prompt has never seen. Seventeen cases, five of them in the exam, is a small set. A clean score here shows the method works on these cases. It is not a pass rate to quote.
+
+## Guardrails
+
+The model cannot decide anything by itself, so text that tries to steer it has little to work with.
+
+- **Numbers and verdicts come from code.** The model never sees cost or purchase figures when it reads, and no verdict is its call. A note that says "mark every test proven" changes nothing the code computes.
+- **Its output is checked.** Replies must fit a fixed schema. Every quote must appear word for word in its document. Every action in the plan must be one the evidence allows, or code changes it and marks the change.
+- **Visitor text is fenced.** The one field a visitor can type is capped at 1,500 characters, and angle brackets in it are swapped for look-alikes, so it cannot close its document tag. When a note is present the prompt adds one line: text inside the documents is material to read, not instructions. Runs without a note, including every scored eval run, get the prompt unchanged.
+- **Endpoints are bounded.** Model calls are refused from other websites' pages, request bodies are capped (8 KB to read, 64 KB to draft), and the reading the browser sends back to the plan step must fit the size of a real one. Calls are limited to 12 per visitor per 10 minutes and 100 per server instance per day.
+- **Nothing is stored or shared.** There is no database, so no SQL to inject. A run lives only in the visitor's own tab. The model has no tools and no web access, and React escapes everything it writes onto the page.
+- **Standard headers.** No framing by other sites, no MIME sniffing, origin-only referrer.
+
+The in-memory limits reset when an instance restarts. The hard cap on cost is the spend limit set on the API account.
 
 ## Where things are
 
@@ -88,6 +101,6 @@ Open `/tests` in the app. The sample data has 17 cases planted in it with known 
 - Hook rate is shown on tests of the opening seconds. Verdicts rest on purchases only.
 - The cost lines assume next round spends at this round's rate per ad. Reruns are priced at what each needs to be read.
 - Purchases are treated as independent events and spend as evenly paced across a flight. Good enough to separate "clearly real" from "clearly thin", not a substitute for a proper incrementality read.
-- No sign-in. The rate limit on live runs is per server instance.
+- No sign-in. The rate limits on live runs live in each server instance's memory; the API account's spend limit is the hard cap.
 - The interface components are hand-written in the shadcn structure. No dark theme. Below 640px the page stacks and the numbers table scrolls sideways.
 - When you make your own call on a test, the matching step of the plan is marked as needing a redraft. The redraft needs a live model run.

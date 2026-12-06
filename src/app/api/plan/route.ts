@@ -10,7 +10,7 @@ import { PLAN_SYSTEM, planUser } from "@/lib/prompts";
 import { ExtractionSchema, OverrideSchema, PlanSchema } from "@/lib/schemas";
 import { allow } from "@/lib/server/limit";
 import { askModel, MODEL, ModelError } from "@/lib/server/model";
-import { errorResponse, NoteSchema, resolveClient } from "@/lib/server/request";
+import { errorResponse, NoteSchema, readBody, readingInBounds, resolveClient } from "@/lib/server/request";
 
 export const maxDuration = 300;
 
@@ -24,7 +24,8 @@ const Body = z.object({
 export async function POST(request: Request) {
   try {
     if (!allow(request)) throw new ModelError("Too many runs from here in a short time. Try again in a few minutes.", 429);
-    const body = Body.parse(await request.json());
+    const body = Body.parse(await readBody(request, 64_000));
+    if (!readingInBounds(body.extraction)) throw new ModelError("The reading sent back is larger than a real one.", 413);
     const client = resolveClient(body.clientId, body.note);
 
     const { results, otherAds } = analyze(client, body.extraction, body.overrides);

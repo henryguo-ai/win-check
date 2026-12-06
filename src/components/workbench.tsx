@@ -42,6 +42,7 @@ import {
   verdictCounts,
 } from "@/lib/words";
 import { cn } from "@/lib/cn";
+import { cleanNote, NOTE_ID, NOTE_MAX } from "@/lib/note";
 import { ChecksList } from "./checks-list";
 import { AskRow, OpenRow, TestRow } from "./finding-row";
 import { ExampleCase, pickCase } from "./example-case";
@@ -64,8 +65,6 @@ export type Run = {
 
 type Status = { step: "idle" } | RunStep | { step: "error"; message: string };
 
-const NOTE_ID = "added-note";
-const NOTE_MAX = 1500;
 const FACT_ORDER: ClientFact["kind"][] = ["constraint", "context_event", "request", "belief"];
 
 /** Lines a visitor can add with one press. Each one was run on the deployed app and changed the list. Only for the client it was run on. */
@@ -402,7 +401,7 @@ export function Workbench({
           const now = new Date();
           const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
           setPanel(null);
-          readAndDraft({ date, text });
+          readAndDraft({ date, text: cleanNote(text) });
         }}
         onOpenDoc={(docId) => setSource({ docId, quote: "" })}
       />
