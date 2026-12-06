@@ -314,11 +314,11 @@ export function Workbench({
           }}
         >
           <label htmlFor="note" className="block text-title font-medium tracking-[-0.01em] text-text">
-            Try it: tell it something the client just said
+            Try it: add a line from a new client call
           </label>
           <p className="mt-0.5 text-small text-text-secondary">
-            The AI reads your line with the other documents, the code checks it again, and the list below changes. It takes
-            about a minute.
+            In real use, call notes come in from your meeting recorder. Here you add one line by hand, to see how the
+            checks and the list react when the client says something new. One run takes about a minute.
           </p>
           <div className="mt-3 flex flex-wrap gap-1.5 empty:hidden">
             {(NOTE_EXAMPLES[client.id] ?? []).map((example) => (
