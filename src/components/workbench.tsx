@@ -262,7 +262,14 @@ export function Workbench({
     return facts.filter((f) => ids.has(f.id));
   }, [results, facts]);
 
-  // The page is the plan: one line per step, biggest first. Tests the plan has no step for go last.
+  // The one test the page opens with. Its line goes first in the plan, so the two read as one story.
+  const exampleCase = useMemo(
+    () => pickCase(results, run.extraction.hypotheses, plan?.items ?? []),
+    [results, run.extraction.hypotheses, plan],
+  );
+  const exampleId = exampleCase?.hypothesis.id ?? null;
+
+  // The page is the plan: one line per step, biggest first, after the example's line. Tests the plan has no step for go last.
   const lines = useMemo(() => {
     type Test = (typeof tests)[number];
     const out: ({ kind: "test"; h: Test["h"]; r: Test["r"]; item: PlanItem | null } | { kind: "ask"; item: PlanItem })[] = [];
@@ -282,22 +289,21 @@ export function Workbench({
       }
     }
     for (const test of tests) if (!covered.has(test.h.id)) out.push({ kind: "test", h: test.h, r: test.r, item: null });
+    const at = out.findIndex((l) => l.kind === "test" && l.h.id === exampleId);
+    if (at > 0) out.unshift(...out.splice(at, 1));
     return out;
-  }, [plan, tests, funding]);
+  }, [plan, tests, funding, exampleId]);
   const rules = facts.filter((f) => f.kind === "constraint");
   const shape = funding ? planShape(client, funding) : null;
   // Where the open-slots row goes: after the last line that has ads.
-  const openAt = lines.findIndex((l) => (l.item?.slots ?? 0) === 0);
+  const isExample = (l: (typeof lines)[number]) => l.kind === "test" && l.h.id === exampleId;
+  const openAt = lines.findIndex((l, i) => (l.item?.slots ?? 0) === 0 && !(i === 0 && isExample(l)));
   const platform = platformLine(client, results, plan);
   const moved = plan ? movedRows(results, plan) : [];
   const movedFor = (id: string) => {
     const m = moved.find((x) => x.id === id);
     return m ? m.platform : null;
   };
-  const exampleCase = useMemo(
-    () => pickCase(results, run.extraction.hypotheses, plan?.items ?? []),
-    [results, run.extraction.hypotheses, plan],
-  );
   const allChecks = [...readingChecks, ...(enforced?.checks ?? [])];
   const failed = allChecks.filter((c) => c.failures.length > 0);
   // A plan that is waiting for a redraft fails the checks by design. The notice above the tests covers it.
@@ -552,6 +558,7 @@ export function Workbench({
                     item={line.item}
                     cost={costOf(line.item)}
                     platformSays={movedFor(line.h.id)}
+                    isExample={isExample(line)}
                     outdated={outdated.has(line.h.id)}
                     onOpen={openSource}
                     onOverride={(o) => setOverride(line.h.id, o)}

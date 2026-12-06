@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowUp,
   BarChart3,
   Ban,
   ChevronDown,
@@ -131,6 +132,7 @@ function PlanRow({
   figures,
   reason,
   notes,
+  tag,
   openLabel,
   closeLabel,
   children,
@@ -146,6 +148,8 @@ function PlanRow({
   figures?: ReactNode;
   reason: ReactNode;
   notes?: ReactNode;
+  /** A small label above the title, such as the pointer back to the example. */
+  tag?: ReactNode;
   openLabel: string;
   closeLabel: string;
   children: ReactNode;
@@ -159,6 +163,7 @@ function PlanRow({
         <span className="block text-label text-text-muted">{unit ?? (slots === 1 ? "ad" : "ads")}</span>
       </p>
       <div className="min-w-0 flex-1">
+        {tag}
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
           <h3 className="text-title font-medium tracking-[-0.01em] text-text">{title}</h3>
           {chip}
@@ -408,6 +413,7 @@ export function TestRow({
   item,
   cost,
   platformSays = null,
+  isExample = false,
   outdated,
   onOpen,
   onOverride,
@@ -422,6 +428,8 @@ export function TestRow({
   cost: LineCost | null;
   /** Set when the ad platform alone would do something else here: what it would do. */
   platformSays?: string | null;
+  /** This is the test the page opens with, told above the plan. */
+  isExample?: boolean;
   /** The strategist changed their call on this test after the step was drafted. */
   outdated: boolean;
   onOpen: OpenSource;
@@ -449,6 +457,14 @@ export function TestRow({
       unit={rerun > 0 ? "rerun" : undefined}
       title={item ? item.title : "No step drafted for this test yet"}
       chip={<ReadingChip read={read} />}
+      tag={
+        isExample ? (
+          <a href="#case-title" className="mb-1 inline-flex items-center gap-1 text-label font-medium text-accent hover:underline">
+            <ArrowUp size={13} aria-hidden="true" />
+            The example above
+          </a>
+        ) : null
+      }
       figures={<ChecksLine states={checksFor(result)} tone={read.tone} />}
       reason={
         <>
