@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check as CheckIcon, Copy, FileText, LoaderCircle, Phone, Play, Plus, RotateCw, TriangleAlert } from "lucide-react";
+import { ArrowRight, Check as CheckIcon, Copy, FileText, LoaderCircle, Phone, Play, RotateCw, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { analyze, type Overrides } from "@/lib/analysis";
@@ -32,15 +32,13 @@ const NOTE_MAX = 1500;
 const FACT_ORDER: ClientFact["kind"][] = ["constraint", "context_event", "request", "belief"];
 
 /** What the tool reads, checks and gives back. Shown once at the top so a first-time reader knows what they are looking at. */
-const SOURCES = [
-  { name: "Performance data", text: "Spend and purchases for every ad." },
-  { name: "Briefs", text: "What each test was meant to prove." },
-  { name: "Call notes", text: "What the client has said since." },
-];
-const CHECKS = [
-  { name: "Enough purchases?", text: "Or the gap could be luck." },
-  { name: "A fair test?", text: "One thing changed, on the same dates." },
-  { name: "Still allowed?", text: "Nothing the client has banned since." },
+const SOURCES = ["Performance data", "briefs", "call notes"];
+const CHECKS = ["Enough purchases?", "A fair test?", "Still allowed?"];
+/** Things a client might say on a call. One press fills the box, so a visitor can try the tool without thinking of a line. */
+const NOTE_EXAMPLES = [
+  "Legal cleared the claims language yesterday. We can use it again from January.",
+  "We are cutting next round to 8 ads. Budget is tight until Q1.",
+  "The founder now says no more testimonial ads. He wants product demos only.",
 ];
 
 const EYEBROW = "text-small font-medium text-accent";
@@ -82,7 +80,6 @@ export function Workbench({
   const [status, setStatus] = useState<Status>({ step: "idle" });
   const [live, setLive] = useState<{ live: boolean; model: string } | null>(null);
   const [source, setSource] = useState<SourceRef | null>(null);
-  const [noteOpen, setNoteOpen] = useState(false);
   const [noteDraft, setNoteDraft] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -139,7 +136,7 @@ export function Workbench({
   function selectClient(id: string) {
     setClientId(id);
     setStatus({ step: "idle" });
-    setNoteOpen(false);
+    setNoteDraft("");
     setCopied(false);
     window.history.replaceState(null, "", `?client=${id}`);
   }
@@ -247,58 +244,30 @@ export function Workbench({
         </p>
       </div>
 
-      <header className="mt-7">
+      <header className="mt-6">
         <h1 className="text-display font-normal tracking-[-0.025em] text-text sm:text-hero">
           Find the real wins, then plan the next round.
         </h1>
-        <p className="mt-3 max-w-[760px] text-title text-text-secondary">
-          The dashboard says which ads won. Some of those wins are not real. Win Check puts every win through three checks, then
-          drafts what to make next.
-        </p>
+        <ol aria-label="What this tool does" className="mt-4 grid gap-x-8 gap-y-2 border-y border-border py-3 text-small md:grid-cols-3">
+          <li>
+            <span className="font-medium text-accent">1 / Reads</span>{" "}
+            <span className="text-text">{SOURCES.join(", ").toLowerCase()}</span>
+          </li>
+          <li>
+            <span className="font-medium text-accent">2 / Checks every win</span>{" "}
+            <span className="text-text">{CHECKS.join(" ")}</span>
+          </li>
+          <li>
+            <span className="font-medium text-accent">3 / Gives you</span>{" "}
+            <span className="text-text">next round&apos;s list: how many ads, what to make, why</span>
+          </li>
+        </ol>
       </header>
 
-      <ol aria-label="What this tool does" className="mt-7 grid gap-3 lg:grid-cols-[1fr_1.35fr_0.8fr]">
-        <li className="rounded-lg bg-surface-muted p-5">
-          <p className={EYEBROW}>1 / It reads</p>
-          <ul className="mt-3 grid gap-2">
-            {SOURCES.map((source) => (
-              <li key={source.name}>
-                <span className="block text-body font-medium text-text">{source.name}</span>
-                <span className="block text-small text-text-secondary">{source.text}</span>
-              </li>
-            ))}
-          </ul>
-        </li>
-        <li className="rounded-lg bg-accent-soft p-5">
-          <p className={EYEBROW}>2 / It checks every win three ways</p>
-          <ul className="mt-3 grid gap-2">
-            {CHECKS.map((check, i) => (
-              <li key={check.name} className="flex items-start gap-2.5">
-                <span
-                  aria-hidden="true"
-                  className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-label font-medium text-on-accent"
-                >
-                  {i + 1}
-                </span>
-                <span>
-                  <span className="block text-body font-medium text-text">{check.name}</span>
-                  <span className="block text-small text-text-secondary">{check.text}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </li>
-        <li className="rounded-lg bg-surface-muted p-5">
-          <p className={EYEBROW}>3 / It gives you</p>
-          <p className="mt-3 text-lead font-normal tracking-[-0.015em] text-text">Next round&apos;s list</p>
-          <p className="mt-1 text-small text-text-secondary">How many ads, what to make, and why.</p>
-        </li>
-      </ol>
-
-      <div className="mt-10 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="mt-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
           <p id="clients-label" className={EYEBROW}>
-            Try it on a sample client
+            Pick a sample client
           </p>
           <div role="tablist" aria-labelledby="clients-label" className="mt-2 flex flex-wrap gap-2">
             {clients.map((c) => {
@@ -330,6 +299,56 @@ export function Workbench({
           {notes === 1 ? "note" : "notes"}.
         </p>
       </div>
+
+      {canRun && (
+        <form
+          className="mt-5 rounded-lg bg-accent-soft p-4 sm:p-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const text = noteDraft.trim();
+            if (!text) return;
+            const now = new Date();
+            const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+            readAndDraft({ date, text });
+          }}
+        >
+          <label htmlFor="note" className="block text-title font-medium tracking-[-0.01em] text-text">
+            Try it: tell it something the client just said
+          </label>
+          <p className="mt-0.5 text-small text-text-secondary">
+            The AI reads your line with the other documents, the code checks it again, and the list below changes. It takes
+            about a minute.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {NOTE_EXAMPLES.map((example) => (
+              <button
+                key={example}
+                type="button"
+                disabled={busy}
+                onClick={() => setNoteDraft(example)}
+                className="rounded-full border border-mark-soft bg-surface px-3 py-1 text-left text-small text-accent-hover hover:border-accent disabled:text-text-muted"
+              >
+                {example}
+              </button>
+            ))}
+          </div>
+          <div className="mt-2 flex flex-wrap items-start gap-2">
+            <textarea
+              id="note"
+              value={noteDraft}
+              onChange={(e) => setNoteDraft(e.target.value)}
+              maxLength={NOTE_MAX}
+              rows={2}
+              placeholder="Pick a line above, or type your own."
+              className="min-w-[240px] flex-1 rounded-md border border-border-strong bg-surface p-2 text-body placeholder:text-text-muted"
+            />
+            <Button type="submit" variant="primary" disabled={!noteDraft.trim() || busy}>
+              <Play size={15} aria-hidden="true" />
+              Add it and run the AI
+            </Button>
+          </div>
+        </form>
+      )}
 
       {alarm && (
         <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-critical bg-critical-soft px-4 py-2.5 text-small text-critical">
@@ -433,53 +452,13 @@ export function Workbench({
           </p>
           {canRun && (
             <div className="flex flex-wrap gap-2">
-              {!noteOpen && (
-                <Button size="sm" variant="ghost" onClick={() => setNoteOpen(true)} disabled={busy}>
-                  <Plus size={14} aria-hidden="true" />
-                  Add a call note
-                </Button>
-              )}
-              <Button variant="primary" size="sm" onClick={() => readAndDraft(null)} disabled={busy}>
+              <Button size="sm" onClick={() => readAndDraft(null)} disabled={busy}>
                 {byHand ? <Play size={14} aria-hidden="true" /> : <RotateCw size={14} aria-hidden="true" />}
                 {byHand ? "Run the AI" : "Run the AI again"}
               </Button>
             </div>
           )}
         </div>
-
-        {noteOpen && (
-          <form
-            className="mt-2 rounded-lg border border-border bg-surface p-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const text = noteDraft.trim();
-              if (!text) return;
-              setNoteOpen(false);
-              readAndDraft({ date: new Date().toISOString().slice(0, 10), text });
-            }}
-          >
-            <label htmlFor="note" className="text-small font-medium">
-              Type something the client said. The AI reads it with the other documents and the page updates.
-            </label>
-            <textarea
-              id="note"
-              value={noteDraft}
-              onChange={(e) => setNoteDraft(e.target.value)}
-              maxLength={NOTE_MAX}
-              rows={3}
-              placeholder="e.g. Legal cleared the claims language yesterday. We can use it again from January."
-              className="mt-1 w-full rounded-md border border-border-strong bg-surface p-2 text-body placeholder:text-text-muted"
-            />
-            <div className="mt-2 flex gap-2">
-              <Button type="submit" variant="primary" size="sm" disabled={!noteDraft.trim() || busy}>
-                Add it and run the AI
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setNoteOpen(false)}>
-                Cancel
-              </Button>
-            </div>
-          </form>
-        )}
 
         {status.step === "error" && (
           <p role="alert" className="mt-2 rounded-lg border border-critical bg-critical-soft px-4 py-2.5 text-small text-critical">
