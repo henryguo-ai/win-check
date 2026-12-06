@@ -7,7 +7,7 @@ import { analyze, type Overrides } from "@/lib/analysis";
 import { checkExtraction, enforcePlan } from "@/lib/checks";
 import { planAsText } from "@/lib/plan-text";
 import type { Client, ClientFact, Extraction, Override, Plan, PlanItem, RunMeta, SourceRef } from "@/lib/types";
-import { adSentence, FACT_GROUP_TITLE, int, money, headlineSentence, readingOrder, verdictCounts } from "@/lib/words";
+import { adSentence, FACT_GROUP_TITLE, int, money, headlineSentence, platformSentence, readingOrder, verdictCounts } from "@/lib/words";
 import { cn } from "@/lib/cn";
 import { ChecksList } from "./checks-list";
 import { AskRow, TestRow } from "./finding-row";
@@ -345,6 +345,7 @@ export function Workbench({
         <h2 id="proved-title" className="mt-1 text-display font-normal tracking-[-0.025em] text-text sm:text-hero">
           {headlineSentence(results)}
         </h2>
+        {platformSentence(results) && <p className="mt-2 text-body text-balance text-text-secondary sm:text-lead">{platformSentence(results)}</p>}
         {results.length > 0 && (
           <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {verdictCounts(results).map((v) => {
@@ -489,7 +490,11 @@ export function Workbench({
             The reading found no tests in the briefs for this round.
           </p>
         )}
-
+        {lines.length > 0 && (
+          <p className="mt-2 text-label text-text-muted">
+            A tick means nothing in the files read counts against the test. The tool can&apos;t see what nobody wrote down.
+          </p>
+        )}
       </section>
 
       {(rules.length > 0 || (plan && plan.openQuestions.length > 0)) && (

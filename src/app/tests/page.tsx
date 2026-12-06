@@ -101,7 +101,11 @@ export default function TestsPage() {
               The plan&apos;s wording is checked for numbers and allowed actions. Whether it is a plan a strategist would sign
               is still judged by reading it.
             </li>
-            <li>Real briefs and call notes are messier than these. The sample was written to be realistic, not copied from a client.</li>
+            <li>
+              Real briefs and call notes are messier than these. The sample briefs name the ads on each side of a test, and the
+              call notes are short written notes. A brief that only lists concepts, or a full recorder transcript, has not been
+              tried.
+            </li>
             <li>The code has its own 15 unit tests, run with npm test. They are not shown on this page.</li>
           </ul>
         </section>

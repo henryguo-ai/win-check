@@ -3,6 +3,7 @@
 // sentences about the same numbers.
 
 import type { ClientFact, Flag, Hypothesis, HypothesisResult, PlanAction, TargetStatus } from "./types";
+import { SAME_HIGH, SAME_LOW } from "./stats";
 
 export function money(x: number | null, opts: { cents?: boolean } = {}): string {
   if (x === null || !Number.isFinite(x)) return "n/a";
@@ -353,6 +354,22 @@ export function headlineSentence(results: HypothesisResult[]): string {
   const proven = results.filter((r) => ["held_up", "other_way"].includes(reading(r).key)).length;
   if (proven === 0) return n === 1 ? "The one test gave no win you can build on yet." : `None of the ${n} tests gave a win you can build on yet.`;
   return `${proven} of ${n} ${n === 1 ? "test" : "tests"} gave a win you can build on.`;
+}
+
+/**
+ * What the ad platform alone would suggest: how many tests show one side at least 20% cheaper per purchase.
+ * The same gap the code uses to tell "no difference" from a lead worth acting on. Empty when no test shows one.
+ */
+export function platformSentence(results: HypothesisResult[]): string {
+  const n = results.length;
+  const lead = results.filter((r) => {
+    if (r.a.cpa === null || r.b.cpa === null || r.b.cpa === 0) return false;
+    const ratio = r.a.cpa / r.b.cpa;
+    return ratio <= SAME_LOW || ratio >= SAME_HIGH;
+  }).length;
+  if (lead === 0) return "";
+  const who = lead === n ? (n === 1 ? "the one test shows" : `all ${n} tests show`) : `${lead} of the ${n} tests ${lead === 1 ? "shows" : "show"}`;
+  return `In the ad platform, ${who} a winner: one side 20%+ cheaper per purchase.`;
 }
 
 export type VerdictCount = { label: string; tone: Tone; count: number; meaning: string };
