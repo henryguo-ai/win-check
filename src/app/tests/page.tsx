@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { cn } from "@/lib/cn";
 import { TestsBoard } from "@/components/tests-board";
 import { scoreControls, testsOnlyScore } from "@/data/controls";
 import { EXAM_CLIENT_ID, PLANTED, RUNS_PER_CASE } from "@/data/expected";
@@ -85,7 +86,8 @@ export default function TestsPage() {
         <p className="mt-1 max-w-[760px] text-body text-text-secondary">
           A score that never fails proves little. So I took the AI&apos;s saved readings, broke one of the three runs by
           hand in one way at a time, and scored them like the real runs. These broken readings are mine. They are not AI
-          output.
+          output. This check made me tighten the scoring on Dec 6: a run that fails any check now counts as wrong on every
+          case. The saved AI runs still score {PLANTED.length} of {PLANTED.length}.
         </p>
         <p className="mt-3 text-title text-text">
           {CAUGHT.length} of {CONTROLS.length} broken readings fail. {SLIPPED.length} still pass.
@@ -119,6 +121,32 @@ export default function TestsPage() {
               </div>
             ))}
           </dl>
+          <h2 id="rules-title" className={cn(EYEBROW, "mt-8")}>
+            Rules the code applies to every verdict
+          </h2>
+          <ul aria-labelledby="rules-title" className="mt-2 grid list-disc gap-2 rounded-lg bg-surface-muted p-4 pl-8 text-small text-text-secondary">
+            <li>
+              A win needs at least 54 purchases across the two sides at an even split. That is what it takes to catch a 2x gap 4
+              times in 5, the same number a thin test is told to reach.
+            </li>
+            <li>
+              The 1-in-10 bar covers the whole round, not each test. Judged one by one, 4 tests would let a fake win through in
+              up to 1 round in 3.
+            </li>
+            <li>
+              A fair test needs a fair split of the money, no worse than 2 to 1. Past that, the platform chose who saw each side,
+              and the side with less money often reached only the easiest buyers.
+            </li>
+            <li>
+              A brief with no bet written down gets no test, on purpose. Win Check only checks bets made before the results came
+              in. A bet picked after seeing the numbers is how a false win starts.
+            </li>
+            <li>
+              Why not a column in the ad platform: across the three samples it shows 10 winners and 2 are real. An
+              &quot;enough purchases&quot; column catches 4 of the 8 false ones. The other 4 need the brief or a call note: a ban,
+              a sale on one side, two things changed at once.
+            </li>
+          </ul>
         </section>
 
         <section aria-labelledby="gaps-title">
@@ -142,15 +170,6 @@ export default function TestsPage() {
               Real briefs and call notes are messier than these. Three of the four exam bets name their ads. The fourth, Jo or
               Sam, does not: the AI picked the same four ads from their names and tags on all {RUNS_PER_CASE} runs, and the code
               then found that Jo only ran at 15s. Full recorder transcripts have not been tried.
-            </li>
-            <li>
-              A brief with no bet written down gets no test, on purpose. Win Check only checks bets made before the results came
-              in. A bet picked after seeing the numbers is how a false win starts.
-            </li>
-            <li>
-              Why not a column in the ad platform: across the three samples it shows 10 winners and 2 are real. An
-              &quot;enough purchases&quot; column catches 4 of the 8 false ones. The other 4 need the brief or a call note: a ban,
-              a sale on one side, two things changed at once.
             </li>
             <li>
               A rule summary that says the opposite of its quote passes every check. The quote sits next to every rule so a

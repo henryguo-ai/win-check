@@ -466,7 +466,7 @@ export function platformSentence(results: HypothesisResult[]): string {
   }).length;
   if (lead === 0) return "";
   const who = lead === n ? (n === 1 ? "the one test shows" : `all ${n} tests show`) : `${lead} of the ${n} tests ${lead === 1 ? "shows" : "show"}`;
-  return `In the ad platform, ${who} a winner: one side 20%+ cheaper per purchase.`;
+  return `In the ad platform, ${who} a winner, one side 20%+ cheaper per purchase.`;
 }
 
 /**
@@ -592,12 +592,9 @@ export function dashboardCostSentence(client: Client, results: HypothesisResult[
       const what = kinds.size === 2 ? "banned or not proven" : [...kinds][0];
       const which = d.leads === results.length ? `all ${d.leads}` : `those ${d.leads}`;
       parts.push(
-        `Building on ${which} would put ${d.movedSlots} of the ${client.nextRoundSlots} ads, about ${about(d.movedSlots * spendPerAd(client))} at this round's spend per ad, behind a win that is ${what}.`,
+        `Building on ${which} would put ${d.movedSlots} of the next ${client.nextRoundSlots} ads, about ${about(d.movedSlots * spendPerAd(client))}, behind a win that is ${what}.`,
       );
     }
-  }
-  if (client.ads.length > 0 && adsUnderTarget(client) === 0) {
-    parts.push(`None of the ${client.ads.length} ads came in under the ${money(client.targetCpa)} target.`);
   }
   return parts.join(" ");
 }
@@ -621,7 +618,7 @@ export function movedRows(results: HypothesisResult[], plan: Plan) {
 }
 
 export const DASHBOARD_RULE =
-  "The ad platform column uses one rule: make more of any side 20%+ cheaper per purchase. Ads per line are this plan's, so only the verdict differs.";
+  "The ad platform column uses one rule: make more of any side 20%+ cheaper per purchase. Ads per line are this plan's, so only the verdict differs. Dollars are at this round's average spend per ad.";
 
 /**
  * The plan header. Slots are ads the team can make. A rerun of last round's ads

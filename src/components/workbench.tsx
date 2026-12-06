@@ -22,7 +22,6 @@ import {
   planShape,
   platformSentence,
   readingOrder,
-  roundBarSentence,
   verdictCounts,
 } from "@/lib/words";
 import { cn } from "@/lib/cn";
@@ -430,7 +429,6 @@ export function Workbench({
             })}
           </ul>
         )}
-        {roundBarSentence(results) && <p className="mt-2 text-small text-text-muted">{roundBarSentence(results)}</p>}
       </section>
 
       <section aria-labelledby="plan-title" className="mt-10">
