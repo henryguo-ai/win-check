@@ -4,7 +4,7 @@
 
 import type { Client, ClientFact, Flag, Hypothesis, HypothesisResult, Plan, PlanAction, TargetStatus } from "./types";
 import { ALPHA, SAME_HIGH, SAME_LOW } from "./stats";
-import { adsUnderTarget, dashboardDiff, spendPerAd, type Funding, type LineCost, type MoveReason } from "./money";
+import { adsUnderTarget, dashboardDiff, type Funding, type LineCost, type MoveReason } from "./money";
 import { daysBetween } from "./analysis";
 
 export function money(x: number | null, opts: { cents?: boolean } = {}): string {
@@ -517,8 +517,7 @@ export function solidLines(r: HypothesisResult, h: Hypothesis | undefined): stri
     const pays =
       rounds < 1.5 ? "in about a round" : rounds > 20 ? "in more than 20 rounds" : `in about ${int(rounds)} rounds`;
     out.push(
-      `Proof costs about ${money(r.moreSpendNeeded)}. At this client's spend, knowing the answer is worth about ${money(r.worthPerRound)} a round, so it pays back ${pays}.` +
-        (rounds > 4 ? " Cheaper: keep both in the normal mix and read them again next round." : ""),
+      `Proof costs about ${money(r.moreSpendNeeded)}. At this client's spend, knowing the answer is worth about ${money(r.worthPerRound)} a round, so it pays back ${pays}.`,
     );
   }
   return out;
@@ -575,6 +574,26 @@ export const FACT_GROUP_TITLE: Record<ClientFact["kind"], string> = {
 // ---------- what the verdicts change, in ads and dollars (numbers from money.ts) ----------
 
 /** Rounded the way a person says a budget: $10,400, $840. */
+/** The AI sometimes calls a test by its id, such as h1. People know a test by its two sides. Display only. */
+export function nameTests(text: string, hypotheses: Hypothesis[]): string {
+  const bare = (s: string) => s.replace(/^the /i, "");
+  return text.replace(/\bh\d+\b/g, (id) => {
+    const h = hypotheses.find((x) => x.id === id);
+    return h ? `${bare(h.armA.label)} vs ${bare(h.armB.label)}` : id;
+  });
+}
+
+/** The plan with test ids swapped for names, for the page and the copy. Actions, slots and ids stay as checked. */
+export function namePlan(plan: Plan, hypotheses: Hypothesis[]): Plan {
+  const n = (t: string) => nameTests(t, hypotheses);
+  return {
+    ...plan,
+    headline: n(plan.headline),
+    items: plan.items.map((i) => ({ ...i, title: n(i.title), whatToMake: n(i.whatToMake), why: n(i.why) })),
+    openQuestions: plan.openQuestions.map(n),
+  };
+}
+
 export function about(x: number): string {
   return money(x >= 2000 ? Math.round(x / 100) * 100 : Math.round(x / 10) * 10);
 }
@@ -592,7 +611,7 @@ export function dashboardCostSentence(client: Client, results: HypothesisResult[
       const what = kinds.size === 2 ? "banned or not proven" : [...kinds][0];
       const which = d.leads === results.length ? `all ${d.leads}` : `those ${d.leads}`;
       parts.push(
-        `Building on ${which} would put ${d.movedSlots} of the next ${client.nextRoundSlots} ads, about ${about(d.movedSlots * spendPerAd(client))}, behind a win that is ${what}.`,
+        `Building on ${which} would put ${d.movedSlots} of the next ${client.nextRoundSlots} ads behind a win that is ${what}.`,
       );
     }
   }
@@ -608,7 +627,7 @@ const MOVE_WHY: Record<MoveReason, string> = {
 
 /** The rows behind "See which ads": what the platform alone would do, and what Win Check does instead. */
 export function movedRows(results: HypothesisResult[], plan: Plan) {
-  return dashboardDiff(results, plan).moved.map((m) => ({
+  return dashboardDiff(results, plan).moved.filter((m) => m.slots > 0).map((m) => ({
     id: m.hypothesisId,
     ads: m.slots,
     platform: `Make more of ${m.lead} (${money(m.leadCpa)} vs ${money(m.otherCpa)})`,
@@ -618,21 +637,23 @@ export function movedRows(results: HypothesisResult[], plan: Plan) {
 }
 
 export const DASHBOARD_RULE =
-  "The ad platform column uses one rule: make more of any side 20%+ cheaper per purchase. Ads per line are this plan's, so only the verdict differs. Dollars are at this round's average spend per ad.";
+  "The ad platform column uses one rule: make more of any side 20%+ cheaper per purchase. Ads per line are this plan's, so only the verdict differs.";
 
 /**
- * The plan header. Slots are ads the team can make. A rerun of last round's ads
- * takes money, not a slot, so it is counted on its own.
+ * The plan header. A slot is one ad in the next round, new or rerun, the same
+ * count the AI is told and the plan check uses. Reruns are named because they
+ * need money but no shoot.
  */
 export function planShape(client: Client, f: Funding) {
   const shape = [
-    `${f.made} of ${client.nextRoundSlots} new ads planned`,
+    `${f.used} of ${client.nextRoundSlots} ads planned`,
+    f.rerun > 0 ? `${f.rerun} ${f.rerun === 1 ? "is a rerun" : "are reruns"}, no shoot` : "",
     f.open > 0 ? `${f.open} open` : "",
-    f.rerun > 0 ? `${f.rerun} rerun` : "",
   ]
     .filter(Boolean)
     .join(" · ");
-  const spend = `Needs about ${about(f.planSpend)} at this round's spend per ad. ${client.round.label} spent ${money(f.budget)}.`;
+  const rates = f.rerun > 0 ? `new ads at about ${money(Math.round(f.per))} each, reruns at what each needs to be read` : `about ${money(Math.round(f.per))} per ad`;
+  const spend = `Needs about ${about(f.planSpend)}: ${rates}. ${client.round.label} spent ${money(f.budget)}.`;
   return { shape, spend, over: f.planSpend > f.budget * 1.02 };
 }
 
@@ -641,7 +662,7 @@ export const PLAN_PROVENANCE = "Ads per line are the AI's draft. Code checks eac
 function fundLine(c: LineCost, client: Client): string {
   if (c.rerunAds.length === 0) return `${c.item.title}: ${adsCount(c.newAds)}, about ${about(c.spend)}.`;
   const pace = c.thin ? ` At ${client.round.label}'s spend on this pair, about ${int(c.thin.rounds)} rounds.` : "";
-  return `${c.item.title}: no new ads, about ${about(c.spend)}.${pace}`;
+  return `${c.item.title}: no shoot, about ${about(c.spend)}.${pace}`;
 }
 
 /**
@@ -661,15 +682,15 @@ export function budgetLines(client: Client, f: Funding) {
   const first = f.funded.map((x) =>
     x.kind === "line"
       ? fundLine(x.cost, client)
-      : `${x.count} new ${x.count === 1 ? "idea" : "ideas"} in the ${f.open} open slots: about ${money(Math.round(f.per))} each.${
-          adsUnderTarget(client) === 0 ? ` No ad beat the ${money(client.targetCpa)} target, so new ideas go before reruns.` : ""
-        }`,
+      : `${x.count} new ${x.count === 1 ? "idea" : "ideas"}, about ${money(Math.round(f.per))} each, ${
+          x.count > f.open ? `in the ${f.open} open ${f.open === 1 ? "slot" : "slots"} and the slots the waiting reruns leave` : `in the open ${x.count === 1 ? "slot" : "slots"}`
+        }.${adsUnderTarget(client) === 0 ? ` No ad has come in under the ${money(client.targetCpa)} target so far, so new ideas go before reruns.` : ""}`,
   );
   return {
     title: `If the budget stays at ${client.round.label}'s ${money(f.budget)}`,
     first,
     waits: f.waits.map((c) => fundLine(c, client)),
-    rule: "Money goes to proven wins, remakes and client asks first, then tests, then new ideas. A test whose leader missed the target waits behind new ideas.",
+    rule: "Money goes to proven wins, remakes and client asks first, then tests, then new ideas. A test whose leader is above target so far waits behind new ideas.",
   };
 }
 

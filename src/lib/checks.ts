@@ -257,7 +257,7 @@ export function enforcePlan(
       check("coverage", "Every test from the last round gets a decision", ex.hypotheses.length, coverageFailures),
       {
         id: "slots",
-        label: "The plan fits the number of ads the team can make",
+        label: "The plan fits the next round's ad slots, reruns included",
         total: 1,
         passed: slotFailures.length > 0 ? 0 : 1,
         failures: slotFailures,

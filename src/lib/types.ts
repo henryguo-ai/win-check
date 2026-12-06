@@ -33,7 +33,7 @@ export type Client = {
   /** The CPA the client pays against. Ads that beat it earn budget. */
   targetCpa: number;
   round: { label: string; start: string; end: string };
-  /** How many ads the team can make for the next round. */
+  /** Ad slots in the next round. New ads and reruns each take one. */
   nextRoundSlots: number;
   ads: Ad[];
   docs: SourceDoc[];

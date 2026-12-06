@@ -1,6 +1,6 @@
 import type { LineCost } from "./money";
 import type { Client, Extraction, HypothesisResult, Plan } from "./types";
-import { ACTION_LABEL, adsCount, CHECK_NAMES, checksFor, finding, headlineSentence, reading } from "./words";
+import { ACTION_LABEL, adsCount, CHECK_NAMES, checksFor, finding, headlineSentence, money, nameTests, reading } from "./words";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const day = (iso: string) => {
@@ -19,6 +19,9 @@ export function planAsText(
   extraction: Extraction,
   results: HypothesisResult[],
   costs: LineCost[] = [],
+  /** Lines last round's budget does not cover, and that budget. */
+  waits: LineCost[] = [],
+  budget?: number,
 ): string {
   const cite = (docIds: string[]) =>
     [...new Set(docIds)]
@@ -36,7 +39,7 @@ export function planAsText(
   ];
   plan.items.forEach((item, i) => {
     const rerun = costs.find((c) => c.item === item)?.rerunAds ?? [];
-    const count = rerun.length > 0 ? `rerun ${rerun.join(", ")}, no new ads` : adsCount(item.slots);
+    const count = rerun.length > 0 ? `rerun ${rerun.join(", ")}, no shoot` : adsCount(item.slots);
     lines.push(`${i + 1}. ${ACTION_LABEL[item.action]}: ${item.title} (${count})`);
     const h = item.hypothesisId ? extraction.hypotheses.find((x) => x.id === item.hypothesisId) : undefined;
     const r = h ? results.find((x) => x.hypothesisId === h.id) : undefined;
@@ -45,8 +48,11 @@ export function planAsText(
       const failed = CHECK_NAMES.filter((_, k) => checksFor(r)[k] === "fail").map((n) => n.toLowerCase());
       lines.push(`   Result: ${reading(r).label}. ${f.pair ? `${f.pair} ${f.basis}` : f.basis}.${failed.length ? ` Failed: ${failed.join(", ")}.` : ""}`);
     }
-    lines.push(`   Make: ${item.whatToMake}`);
-    lines.push(`   Why: ${item.why}`);
+    lines.push(`   Make: ${nameTests(item.whatToMake, extraction.hypotheses)}`);
+    lines.push(`   Why: ${nameTests(item.why, extraction.hypotheses)}`);
+    if (budget !== undefined && waits.some((c) => c.item === item)) {
+      lines.push(`   Budget: not paid for at ${client.round.label}'s ${money(budget)}. It waits unless the budget grows.`);
+    }
     const factDocs = extraction.facts.filter((f) => item.factIds.includes(f.id)).map((f) => f.source.docId);
     const from = cite([...(h ? [h.source.docId] : []), ...factDocs]);
     if (from) lines.push(`   From: ${from}`);
@@ -54,7 +60,7 @@ export function planAsText(
   });
   if (plan.openQuestions.length > 0) {
     lines.push("Ask the client first");
-    for (const q of plan.openQuestions) lines.push(`- ${q}`);
+    for (const q of plan.openQuestions) lines.push(`- ${nameTests(q, extraction.hypotheses)}`);
   }
   return lines.join("\n");
 }

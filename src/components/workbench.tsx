@@ -18,6 +18,8 @@ import {
   money,
   headlineSentence,
   movedRows,
+  namePlan,
+  nameTests,
   PLAN_PROVENANCE,
   planShape,
   platformSentence,
@@ -132,8 +134,11 @@ export function Workbench({
     [client, run.extraction, run.plan, results, otherAds],
   );
 
-  const plan = enforced?.plan ?? null;
-  const facts = run.extraction.facts;
+  const hyps = run.extraction.hypotheses;
+  // Display copy of the checked plan: the AI's text sometimes says "h1" where people say "taste test vs macros".
+  const plan = useMemo(() => (enforced ? namePlan(enforced.plan, hyps) : null), [enforced, hyps]);
+  // Display copy: the AI's notes say "h1" where people say "taste test vs macros".
+  const facts = useMemo(() => run.extraction.facts.map((f) => ({ ...f, why: nameTests(f.why, hyps) })), [run.extraction.facts, hyps]);
   // New ads, reruns, open slots and spend for each line. Code only, from the plan the AI drafted.
   const funding = useMemo(() => (plan ? fundingOrder(client, results, facts, plan) : null), [client, results, facts, plan]);
   const costOf = (item: PlanItem | null): LineCost | null =>
@@ -442,7 +447,7 @@ export function Workbench({
               <Button
                 onClick={async () => {
                   try {
-                    await navigator.clipboard.writeText(planAsText(client, plan, run.extraction, results, funding?.costs));
+                    await navigator.clipboard.writeText(planAsText(client, plan, run.extraction, results, funding?.costs, budget ? funding?.waits : [], budget ? funding?.budget : undefined));
                     setCopied(true);
                     setTimeout(() => setCopied(false), 2000);
                   } catch {
@@ -562,6 +567,7 @@ export function Workbench({
                     facts={facts}
                     item={line.item}
                     cost={costOf(line.item)}
+                    waitsAt={budget && funding?.waits.some((c) => c.item === line.item) ? `${client.round.label}'s ${money(funding.budget)}` : null}
                     outdated={outdated.has(line.h.id)}
                     onOpen={openSource}
                     onOverride={(o) => setOverride(line.h.id, o)}

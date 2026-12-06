@@ -4,8 +4,9 @@
 // 1. dashboardDiff: the same plan with one rule changed (make more of any side
 //    20%+ cheaper per purchase). Which ads move because of Win Check.
 // 2. lineCost: per plan line, new ads to make and spend to run them. A rerun of
-//    last round's ads, unchanged, needs money but no shoot.
+//    last round's ads, unchanged, takes a slot and money but no shoot.
 // 3. fundingOrder: with a budget, which lines get money first and what waits.
+//    A slot is one ad in the next round, new or rerun, as the AI is told.
 //    Open slots are counted and priced. Code never invents what goes in them.
 
 import { SAME_HIGH, SAME_LOW } from "./stats";
@@ -67,7 +68,7 @@ export function dashboardDiff(results: HypothesisResult[], plan: Plan) {
     const lost = lead === "a" ? r.b : r.a;
     const why: MoveReason = has(r, "constraint_on_winner")
       ? "banned"
-      : has(r, "confounded_design", "different_dates", "uneven_context")
+      : has(r, "confounded_design", "different_dates", "uneven_context", "uneven_spend")
         ? "unfair"
         : "thin";
     moved.push({ hypothesisId: r.hypothesisId, lead: won.label, leadCpa: won.cpa!, otherCpa: lost.cpa!, slots: item.slots, winCheck: item.action, why });
@@ -164,30 +165,35 @@ export function fundingOrder(client: Client, results: HypothesisResult[], facts:
   const per = spendPerAd(client);
   const costs = plan.items.map((i) => lineCost(client, results, facts, i));
   const made = costs.reduce((s, c) => s + c.newAds, 0);
-  const open = Math.max(0, client.nextRoundSlots - made);
+  const used = plan.items.reduce((s, i) => s + i.slots, 0);
+  const open = Math.max(0, client.nextRoundSlots - used);
 
   const queue = costs
     .filter((c) => c.item.slots > 0 && c.item.action !== "stop")
     .sort((x, y) => rank(x) - rank(y) || Number(y.clientWaiting) - Number(x.clientWaiting) || x.spend - y.spend);
 
   let left = budget;
+  // Slots not yet given to a funded line. A line that waits leaves its slots free for new ideas.
+  let slotsLeft = client.nextRoundSlots;
   const funded: Funded[] = [];
   const waits: LineCost[] = [];
   let ideasDone = false;
   const fundIdeas = () => {
     if (ideasDone) return;
     ideasDone = true;
-    const count = Math.min(open, Math.floor((left + 0.5) / per));
+    const count = Math.min(slotsLeft, Math.floor((left + 0.5) / per));
     if (count > 0) {
       funded.push({ kind: "ideas", count, spend: count * per });
       left -= count * per;
+      slotsLeft -= count;
     }
   };
   for (const c of queue) {
     if (rank(c) > NEW_IDEAS_RANK) fundIdeas();
-    if (c.spend <= left + 0.5) {
+    if (c.spend <= left + 0.5 && c.item.slots <= slotsLeft) {
       funded.push({ kind: "line", cost: c });
       left -= c.spend;
+      slotsLeft -= c.item.slots;
     } else waits.push(c);
   }
   fundIdeas();
@@ -197,7 +203,9 @@ export function fundingOrder(client: Client, results: HypothesisResult[], facts:
     budget,
     costs,
     made,
-    rerun: costs.reduce((s, c) => s + c.rerunAds.length, 0),
+    used,
+    /** Slots that rerun last round's ads: they need money, not a shoot. */
+    rerun: costs.reduce((s, c) => s + (c.rerunAds.length > 0 ? c.item.slots : 0), 0),
     open,
     planSpend: costs.reduce((s, c) => s + c.spend, 0),
     funded,

@@ -24,11 +24,13 @@ test("the ad platform alone moves 4 of 12, 6 of 10 and 4 of 8 ads", () => {
   }
 });
 
-test("a rerun of unchanged ads needs money, not a slot", () => {
+test("a rerun of unchanged ads takes a slot and money, but no shoot", () => {
   const { client, results, plan, facts } = setup("hush");
   const f = fundingOrder(client, results, facts, plan);
   assert.equal(f.made, 2);
-  assert.equal(f.open, 6);
+  assert.equal(f.used, 6);
+  assert.equal(f.rerun, 4);
+  assert.equal(f.open, 2);
   assert.equal(Math.round(f.planSpend), 7367);
 });
 
@@ -40,7 +42,7 @@ test("at Round 1's budget, Hush shoots the gifting ads and new ideas, and both r
     ["new_bet", "ideas:4"],
   );
   assert.deepEqual(f.waits.map((c) => c.item.hypothesisId), ["h1", "h3"]);
-  assert.match(dashboardCostSentence(client, results, plan), /4 of the next 8 ads, about \$840, behind a win that is not proven\./);
+  assert.match(dashboardCostSentence(client, results, plan), /4 of the next 8 ads behind a win that is not proven\./);
 });
 
 test("a retest that changes a second variable needs new ads", () => {

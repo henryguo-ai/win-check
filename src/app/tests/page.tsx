@@ -15,7 +15,7 @@ const CHECKS = [
   ["Dates", "Dates on promotions, stockouts and tracking faults have to be real dates in the right order."],
   ["Actions", "Each line of the plan may only use a step the evidence allows. Anything else is changed and marked."],
   ["Coverage", "Every test from the last round gets a decision in the plan."],
-  ["Budget", "The plan cannot use more ads than the team can make."],
+  ["Slots", "The plan cannot use more ad slots than the next round has. A rerun takes a slot too."],
   ["Numbers", "Every dollar figure, percentage and count in the plan has to appear in the results or the documents."],
 ];
 
@@ -86,7 +86,7 @@ export default function TestsPage() {
         <p className="mt-1 max-w-[760px] text-body text-text-secondary">
           A score that never fails proves little. So I took the AI&apos;s saved readings, broke one of the three runs by
           hand in one way at a time, and scored them like the real runs. These broken readings are mine. They are not AI
-          output. This check made me tighten the scoring on Dec 6: a run that fails any check now counts as wrong on every
+          output. This check made me tighten the scoring on Dec 5: a run that fails any check now counts as wrong on every
           case. The saved AI runs still score {PLANTED.length} of {PLANTED.length}.
         </p>
         <p className="mt-3 text-title text-text">
@@ -122,28 +122,29 @@ export default function TestsPage() {
             ))}
           </dl>
           <h2 id="rules-title" className={cn(EYEBROW, "mt-8")}>
-            Rules the code applies to every verdict
+            Rules behind every verdict
           </h2>
           <ul aria-labelledby="rules-title" className="mt-2 grid list-disc gap-2 rounded-lg bg-surface-muted p-4 pl-8 text-small text-text-secondary">
             <li>
-              A win needs at least 54 purchases across the two sides at an even split. That is what it takes to catch a 2x gap 4
-              times in 5, the same number a thin test is told to reach.
+              A win needs at least 54 purchases across the two sides at an even split. That is about what it takes to catch a 2x
+              gap 4 times in 5, the number a thin test showing a 2x gap is told to reach.
             </li>
             <li>
-              The 1-in-10 bar covers the whole round, not each test. Judged one by one, 4 tests would let a fake win through in
-              up to 1 round in 3.
+              The 1-in-10 bar is set across the round: about 1 in 10 &quot;Proven&quot; calls may be luck, however many tests a
+              round has. Judged one test at a time, 4 tests with no real gap would give a fake win in about 1 round in 3.
             </li>
             <li>
               A fair test needs a fair split of the money, no worse than 2 to 1. Past that, the platform chose who saw each side,
               and the side with less money often reached only the easiest buyers.
             </li>
             <li>
-              A brief with no bet written down gets no test, on purpose. Win Check only checks bets made before the results came
-              in. A bet picked after seeing the numbers is how a false win starts.
+              The AI is told to make no test from a brief with no bet written down, and it reads the briefs without the results.
+              Win Check only checks bets made before the numbers came in. A bet picked after seeing them is how a false win starts. The code does
+              not check the dates on the briefs.
             </li>
             <li>
-              Why not a column in the ad platform: across the three samples it shows 10 winners and 2 are real. An
-              &quot;enough purchases&quot; column catches 4 of the 8 false ones. The other 4 need the brief or a call note: a ban,
+              Why not a column in the ad platform: across the three samples it shows 10 winners and 2 can be built on.
+              An &quot;enough purchases&quot; column catches 4 of the other 8. The last 4 need the brief or a call note: two bans,
               a sale on one side, two things changed at once.
             </li>
           </ul>

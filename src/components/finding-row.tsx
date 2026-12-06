@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Undo2,
   UserRoundCheck,
+  Wallet,
 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import type {
@@ -405,6 +406,7 @@ export function TestRow({
   facts,
   item,
   cost,
+  waitsAt = null,
   outdated,
   onOpen,
   onOverride,
@@ -417,6 +419,8 @@ export function TestRow({
   item: PlanItem | null;
   /** New ads and spend for this line, from code. Null when there is no step. */
   cost: LineCost | null;
+  /** Set when last round's budget does not cover this line: the budget it was priced against. */
+  waitsAt?: string | null;
   /** The strategist changed their call on this test after the step was drafted. */
   outdated: boolean;
   onOpen: OpenSource;
@@ -459,7 +463,12 @@ export function TestRow({
         </>
       }
       notes={
-        outdated ? (
+        waitsAt && !outdated && !item?.changedFrom ? (
+          <p className="mt-1.5 flex items-start gap-1 text-small text-caution">
+            <Wallet size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+            Not paid for at {waitsAt}. See the budget note above the list.
+          </p>
+        ) : outdated ? (
           <p className="mt-1.5 flex items-start gap-1 text-small text-caution">
             <UserRoundCheck size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
             This step was written before your call. It needs a redraft.
