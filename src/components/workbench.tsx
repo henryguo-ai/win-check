@@ -1,6 +1,25 @@
 "use client";
 
-import { ArrowRight, Check as CheckIcon, Copy, FileText, LoaderCircle, Phone, Play, RotateCw, TriangleAlert } from "lucide-react";
+import {
+  ArrowRight,
+  Ban,
+  Bot,
+  Check as CheckIcon,
+  ChevronRight,
+  CircleCheck,
+  CircleHelp,
+  CircleX,
+  Copy,
+  FileText,
+  LoaderCircle,
+  MessageCircleQuestion,
+  Phone,
+  Play,
+  RotateCw,
+  ShieldCheck,
+  TriangleAlert,
+  UserRoundCheck,
+} from "lucide-react";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { analyze, type Overrides } from "@/lib/analysis";
@@ -12,7 +31,6 @@ import {
   adSentence,
   budgetLines,
   DASHBOARD_RULE,
-  dashboardCostSentence,
   FACT_GROUP_TITLE,
   int,
   money,
@@ -21,7 +39,7 @@ import {
   namePlan,
   nameTests,
   planShape,
-  platformSentence,
+  platformLine,
   readingOrder,
   verdictCounts,
 } from "@/lib/words";
@@ -57,6 +75,30 @@ const NOTE_EXAMPLES: Record<string, string[]> = {
     "Priya wants one Spanish-language ad in the next round.",
   ],
 };
+
+/** The next round's ad slots as squares: filled for a new ad, outlined for a rerun, dashed for open. */
+function SlotStrip({ used, rerun, open }: { used: number; rerun: number; open: number }) {
+  const cells = [
+    ...Array.from({ length: Math.max(0, used - rerun) }, () => "new"),
+    ...Array.from({ length: rerun }, () => "rerun"),
+    ...Array.from({ length: open }, () => "open"),
+  ];
+  return (
+    <span aria-hidden="true" className="flex items-center gap-[3px]">
+      {cells.map((k, i) => (
+        <span
+          key={i}
+          className={cn(
+            "h-3.5 w-3.5 rounded-[3px]",
+            k === "new" && "bg-accent",
+            k === "rerun" && "border-2 border-accent bg-surface",
+            k === "open" && "border border-dashed border-text-muted bg-surface",
+          )}
+        />
+      ))}
+    </span>
+  );
+}
 
 /** Round 6 -> Round 7. */
 const nextRound = (label: string) => label.replace(/\d+$/, (n) => String(Number(n) + 1));
@@ -252,7 +294,7 @@ export function Workbench({
     : null;
   // Where the open-slots row goes: after the last line that has ads.
   const openAt = lines.findIndex((l) => (l.item?.slots ?? 0) === 0);
-  const dashboardCost = dashboardCostSentence(client, results, plan);
+  const platform = platformLine(client, results, plan);
   const moved = plan ? movedRows(results, plan) : [];
   const allChecks = [...readingChecks, ...(enforced?.checks ?? [])];
   const failed = allChecks.filter((c) => c.failures.length > 0);
@@ -280,7 +322,19 @@ export function Workbench({
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-border pb-3">
         <div className="flex flex-wrap items-baseline gap-x-3">
           <h1 className="text-lead font-medium tracking-[-0.01em] text-text">Win Check</h1>
-          <span className="text-small text-text-muted">An agent for the strategist writing the next brief: which wins are real, and what to make next.</span>
+          <ol aria-label="How it works" className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-small text-text-secondary">
+            {[
+              { icon: Bot, text: "Agent reads the round" },
+              { icon: ShieldCheck, text: "Code checks every win" },
+              { icon: UserRoundCheck, text: "You decide what to make" },
+            ].map((step, i) => (
+              <li key={step.text} className="inline-flex items-center gap-1.5">
+                {i > 0 && <ChevronRight size={14} aria-hidden="true" className="text-border-strong" />}
+                <step.icon size={15} aria-hidden="true" className="text-accent" />
+                {step.text}
+              </li>
+            ))}
+          </ol>
         </div>
         <p className="flex flex-wrap items-baseline gap-x-4 text-small">
           <Link href="/tests" className="inline-flex items-center gap-1 font-medium text-accent hover:underline">
@@ -320,8 +374,8 @@ export function Workbench({
           </div>
         </div>
         <p className="mt-2.5 text-small text-text-muted">
-          {base.category}. A round is one batch of new ads, tested for a few weeks. {base.round.label} ended{" "}
-          {shortDate(base.round.end)}: {int(base.ads.length)} ads, {money(totals.spend)} spent, {int(totals.purchases)} purchases. Target {money(base.targetCpa)} per purchase. Next round: {base.nextRoundSlots} ads.
+          {base.category} · {base.round.label} (one batch of new ads) ended {shortDate(base.round.end)} · {int(base.ads.length)} ads ·{" "}
+          {money(totals.spend)} · {int(totals.purchases)} purchases · Target {money(base.targetCpa)} · Next round {base.nextRoundSlots} ads
         </p>
       </div>
 
@@ -374,13 +428,12 @@ export function Workbench({
 
       <section aria-labelledby="proved-title" className="mt-7">
         <p className={EYEBROW}>
-          What the last round proved · {base.round.label}, {shortDate(base.round.start)} to {shortDate(base.round.end)}
+          What {base.round.label} proved
         </p>
         <h2 id="proved-title" className="mt-1 text-display font-normal tracking-[-0.025em] text-text sm:text-hero">
           {headlineSentence(results)}
         </h2>
-        {platformSentence(results) && <p className="mt-2 text-body text-text-secondary sm:text-lead">{platformSentence(results)}</p>}
-        {dashboardCost && <p className="mt-0.5 text-body text-text sm:text-lead">{dashboardCost}</p>}
+        {platform && <p className="mt-2 text-body text-text-secondary sm:text-lead">{platform}</p>}
         {moved.length > 0 && (
           <details className="mt-1.5">
             <summary className="cursor-pointer text-small text-accent hover:underline">See which ads move</summary>
@@ -424,7 +477,6 @@ export function Workbench({
           </div>
           {plan && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <p className="text-small font-medium text-text tabular-nums">{shape?.shape}</p>
               <Button
                 onClick={async () => {
                   try {
@@ -444,9 +496,15 @@ export function Workbench({
         </div>
 
         {shape && (
-          <p className="mt-2 text-small text-text-secondary">
-            <span className={cn(shape.over && "font-medium text-caution")}>{shape.spend}</span>
-          </p>
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-small">
+            <span className="inline-flex items-center gap-2.5">
+              {funding && <SlotStrip used={funding.used} rerun={funding.rerun} open={funding.open} />}
+              <span className="font-medium text-text tabular-nums">{shape.shape}</span>
+            </span>
+            <span className={cn("text-text-secondary", shape.over && "font-medium text-caution")} title={shape.rates}>
+              {shape.spend}
+            </span>
+          </div>
         )}
 
         {budget && (
@@ -472,7 +530,7 @@ export function Workbench({
           <p key={f.id} className="mt-2 flex items-start gap-1.5 text-body text-text-secondary">
             <TriangleAlert size={15} className="mt-1 shrink-0 text-caution" aria-hidden="true" />
             <span>
-              <span className="font-medium text-text">Keep in mind when you read the numbers:</span> {f.summary}{" "}
+              <span className="font-medium text-text">Keep in mind:</span> {f.summary}{" "}
               <button type="button" onClick={() => openSource(f.source)} className="text-small text-accent hover:underline">
                 Source
               </button>
@@ -497,8 +555,11 @@ export function Workbench({
               </>
             ) : (
               <>
-                Read and drafted by the Win Check agent{run.meta.ranAt ? ` on ${ranOn(run.meta)}` : ""}.
-                {run.note ? " Includes the note you added." : ""}
+                <span className="inline-flex items-center gap-1.5">
+                  <Bot size={14} aria-hidden="true" className="text-accent" />
+                  Drafted by the agent{run.meta.ranAt ? `, ${ranOn(run.meta)}` : ""}
+                  {run.note ? ", with your note" : ""}
+                </span>
               </>
             )}
           </p>
@@ -565,9 +626,17 @@ export function Workbench({
           </p>
         )}
         {lines.length > 0 && (
-          <p className="mt-2 text-label text-text-muted">
-            A tick means nothing in the files read counts against the test. A question mark means a client rule may apply and
-            a person should look. The tool can&apos;t see what nobody wrote down.
+          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-text-muted">
+            <span className="inline-flex items-center gap-1">
+              <CircleCheck size={13} aria-hidden="true" className="text-good" /> nothing in the files against it
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <CircleX size={13} aria-hidden="true" className="text-serious" /> failed
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <CircleHelp size={13} aria-hidden="true" className="text-caution" /> a client rule may apply, look
+            </span>
+            <span>The agent can&apos;t see what nobody wrote down.</span>
           </p>
         )}
       </section>
@@ -576,7 +645,8 @@ export function Workbench({
         <div className="mt-10 grid gap-6 lg:grid-cols-2">
           {rules.length > 0 && (
             <section aria-labelledby="rules-title">
-              <h2 id="rules-title" className={EYEBROW}>
+              <h2 id="rules-title" className={cn(EYEBROW, "inline-flex items-center gap-1.5")}>
+                <Ban size={15} aria-hidden="true" />
                 Rules every new ad has to follow
               </h2>
               <ul className="mt-2 grid gap-2.5 rounded-lg bg-surface-muted p-4">
@@ -593,7 +663,8 @@ export function Workbench({
           )}
           {plan && plan.openQuestions.length > 0 && (
             <section aria-labelledby="questions-title">
-              <h2 id="questions-title" className={EYEBROW}>
+              <h2 id="questions-title" className={cn(EYEBROW, "inline-flex items-center gap-1.5")}>
+                <MessageCircleQuestion size={15} aria-hidden="true" />
                 Ask the client before you brief
               </h2>
               <ul className="mt-2 grid gap-2.5 rounded-lg bg-surface-muted p-4">
@@ -609,12 +680,15 @@ export function Workbench({
       )}
 
       <footer className="mt-12 grid gap-2 border-t border-border pt-4 text-small text-text-secondary">
-        <p>
-          {byHand
-            ? `On this example a person read the ${client.docs.length} documents and drafted the plan, which is the agent's job on a live run.`
-            : `The agent read ${client.docs.length} documents and drafted the plan.`}{" "}
-          Its code did the counting and checked every quote, number and step: {allChecks.length - failed.length} of {allChecks.length}{" "}
-          checks passed.{" "}
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck size={15} aria-hidden="true" className={failed.length === 0 ? "text-good" : "text-caution"} />
+            {allChecks.length - failed.length} of {allChecks.length} checks passed on every quote, number and step
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <FileText size={15} aria-hidden="true" />
+            {client.docs.length} documents read{byHand ? " by a person for this example" : ""}
+          </span>
           <Link href="/tests" className="text-accent hover:underline">
             How this is tested
           </Link>

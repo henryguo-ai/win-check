@@ -77,7 +77,7 @@ export function RangeAxis({ target, max }: { target: number; max: number }) {
  * the way experiment tools draw a lift: a bar for the likely range, a dot for
  * what showed, and a line at zero. A bar that crosses the line could be no gap.
  */
-export const GAP_WIDTH = 240;
+export const GAP_WIDTH = 200;
 const GAP_HEIGHT = 20;
 const GAP_PAD = 8;
 const GAP_MIN = -0.5;

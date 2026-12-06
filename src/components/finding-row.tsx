@@ -45,6 +45,7 @@ import {
   int,
   money,
   readTimeSentence,
+  shortReason,
   reading,
   type Reading,
   sizingSentence,
@@ -448,25 +449,17 @@ export function TestRow({
       unit={rerun > 0 ? "rerun" : undefined}
       title={item ? item.title : "No step drafted for this test yet"}
       chip={<ReadingChip read={read} />}
-      figures={
-        <>
-          <p className="text-small text-text-muted">
-            {found.pair && <span className="mr-1.5 text-title font-medium tabular-nums text-text">{found.pair}</span>}
-            {found.basis}
-          </p>
-          <ChecksLine states={checksFor(result)} tone={read.tone} />
-        </>
-      }
+      figures={<ChecksLine states={checksFor(result)} tone={read.tone} />}
       reason={
         <>
-          {found.headline} {found.reason} {readTime}
+          {found.headline} {shortReason(result)}
         </>
       }
       notes={
         waitsAt && !outdated && !item?.changedFrom ? (
           <p className="mt-1.5 flex items-start gap-1 text-small text-caution">
             <Wallet size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-            Not paid for at {waitsAt}. See the budget note above the list.
+            Not paid for at {waitsAt}.
           </p>
         ) : outdated ? (
           <p className="mt-1.5 flex items-start gap-1 text-small text-caution">
@@ -489,9 +482,9 @@ export function TestRow({
       <section>
         <h4 className={SUBHEAD}>The numbers</h4>
         <NumbersTable client={client} result={result} />
-        {(chance || sizing) && (
+        {(chance || sizing || readTime) && (
           <p className="mt-2 text-small text-text">
-            {chance} {sizing}
+            {read.key === "held_up" || read.key === "other_way" ? found.reason : chance} {sizing} {readTime}
           </p>
         )}
         {hook && <p className="mt-1.5 text-small text-text-secondary">{hook}</p>}
@@ -594,14 +587,21 @@ export function AskRow({
           {lead ? FACT_KIND_LABEL[lead.kind] : "No test behind this"}
         </Chip>
       }
-      reason={
-        <>
-          {lead ? lead.summary : "The plan added this without citing a test or anything the client said."}
-          {ads.map((s) => (
-            <span key={s.adIds.join()}> Last round {adSentence(s, client.targetCpa)}</span>
-          ))}
-        </>
+      figures={
+        ads.length > 0 ? (
+          <>
+            {ads.map((s) => (
+              <p key={s.adIds.join()} className="text-small text-text-muted" title={`Last round ${adSentence(s, client.targetCpa)}`}>
+                <span className="mr-1.5 text-title font-medium tabular-nums text-text">{money(s.cpa)}</span>
+                per purchase for {s.adIds.join(", ")} last round
+                {s.cpaLow !== null && s.cpaHigh !== null ? `, likely ${money(s.cpaLow)} to ${money(s.cpaHigh)}` : ""}. Target{" "}
+                {money(client.targetCpa)}.
+              </p>
+            ))}
+          </>
+        ) : undefined
       }
+      reason={lead ? lead.summary : "The plan added this without citing a test or anything the client said."}
       openLabel={cited.length > 0 ? "See what the client said" : "See the detail"}
       closeLabel="Hide the detail"
     >

@@ -441,6 +441,55 @@ export function finding(r: HypothesisResult, h: Hypothesis | undefined, facts: C
   return { headline: read.headline, pair, basis, reason };
 }
 
+/**
+ * The reason on a plan row, cut to what a strategist needs at a glance. The
+ * full reason, the odds and the outside events stay in the evidence.
+ */
+export function shortReason(r: HypothesisResult): string {
+  const read = reading(r);
+  const flag = (...types: Flag["type"][]) => r.flags.find((f) => types.includes(f.type));
+  switch (read.key) {
+    case "overruled":
+      return r.override ? `Your reason: ${r.override.reason}` : "";
+    case "thin": {
+      const split = flag("uneven_spend");
+      if (split) return `${FLAG_TITLE.uneven_spend}.`;
+      if (r.morePurchasesNeeded !== null && r.moreSpendNeeded !== null)
+        return `About ${int(r.morePurchasesNeeded)} more purchases, roughly ${about(r.moreSpendNeeded)}, to call it.`;
+      return "Too few purchases to tell a real gap from luck.";
+    }
+    case "same":
+      return `Any real gap is under ${pct(widestGap(r))}.`;
+    case "not_clean": {
+      const f = flag("confounded_design", "uneven_context", "different_dates", "uneven_spend");
+      return f ? `${FLAG_TITLE[f.type]}.` : "";
+    }
+    case "blocked":
+      return `${FLAG_TITLE.constraint_on_winner}.`;
+    case "check_rule":
+      return `${FLAG_TITLE.rule_unplaced}. Look before making more.`;
+    default:
+      return "";
+  }
+}
+
+/** One line on what the ad platform alone would do, and what it would cost. Empty when it calls no winner. */
+export function platformLine(client: Client, results: HypothesisResult[], plan: Plan | null): string {
+  const leads = results.filter((r) => {
+    if (r.a.cpa === null || r.b.cpa === null || r.b.cpa === 0) return false;
+    const ratio = r.a.cpa / r.b.cpa;
+    return ratio <= SAME_LOW || ratio >= SAME_HIGH;
+  }).length;
+  if (leads === 0) return "";
+  const call = `The ad platform alone would call ${leads === results.length && leads > 1 ? `all ${leads}` : int(leads)}.`;
+  if (!plan) return call;
+  const d = dashboardDiff(results, plan);
+  if (d.movedSlots === 0) return call;
+  const kinds = new Set(d.moved.filter((m) => m.slots > 0).map((m) => (m.why === "banned" ? "banned" : "not proven")));
+  const what = kinds.size === 2 ? "banned or not proven" : [...kinds][0];
+  return `${call} That puts ${int(d.movedSlots)} of the next ${int(client.nextRoundSlots)} ads behind a win that is ${what}.`;
+}
+
 /** The page's one-line answer: how many of last round's tests gave a win that can be built on. */
 export function headlineSentence(results: HypothesisResult[]): string {
   const n = results.length;
@@ -653,15 +702,15 @@ export function planShape(client: Client, f: Funding) {
     .filter(Boolean)
     .join(" · ");
   const rates = f.rerun > 0 ? `new ads at about ${money(Math.round(f.per))} each, reruns at what each needs to be read` : `about ${money(Math.round(f.per))} per ad`;
-  const spend = `Needs about ${about(f.planSpend)}: ${rates}. ${client.round.label} spent ${money(f.budget)}.`;
-  return { shape, spend, over: f.planSpend > f.budget * 1.02 };
+  const spend = `Needs about ${about(f.planSpend)} · ${client.round.label} spent ${money(f.budget)}`;
+  return { shape, spend, rates: `${cap(rates)}.`, over: f.planSpend > f.budget * 1.02 };
 }
 
 export const PLAN_PROVENANCE = "Ads per line are the AI's draft. Code checks each action, each number and the total.";
 
 function fundLine(c: LineCost, client: Client): string {
   if (c.rerunAds.length === 0) return `${c.item.title}: ${adsCount(c.newAds)}, about ${about(c.spend)}.`;
-  const pace = c.thin ? ` At ${client.round.label}'s spend on this pair, about ${int(c.thin.rounds)} rounds.` : "";
+  const pace = c.thin ? ` About ${int(c.thin.rounds)} rounds at ${client.round.label}'s pace.` : "";
   return `${c.item.title}: no shoot, about ${about(c.spend)}.${pace}`;
 }
 
@@ -682,15 +731,15 @@ export function budgetLines(client: Client, f: Funding) {
   const first = f.funded.map((x) =>
     x.kind === "line"
       ? fundLine(x.cost, client)
-      : `${x.count} new ${x.count === 1 ? "idea" : "ideas"}, about ${money(Math.round(f.per))} each, ${
-          x.count > f.open ? `in the ${f.open} open ${f.open === 1 ? "slot" : "slots"} and the slots the waiting reruns leave` : `in the open ${x.count === 1 ? "slot" : "slots"}`
-        }.${adsUnderTarget(client) === 0 ? ` No ad has come in under the ${money(client.targetCpa)} target so far, so new ideas go before reruns.` : ""}`,
+      : `${x.count} new ${x.count === 1 ? "idea" : "ideas"}, about ${money(Math.round(f.per))} each.${
+          adsUnderTarget(client) === 0 ? ` No ad has beaten the ${money(client.targetCpa)} target yet, so new ideas go before reruns.` : ""
+        }`,
   );
   return {
     title: `If the budget stays at ${client.round.label}'s ${money(f.budget)}`,
     first,
     waits: f.waits.map((c) => fundLine(c, client)),
-    rule: "Money goes to proven wins, remakes and client asks first, then tests, then new ideas. A test whose leader is above target so far waits behind new ideas.",
+    rule: "Order: proven wins, remakes and client asks, then tests, then new ideas. A test still above target waits behind new ideas.",
   };
 }
 

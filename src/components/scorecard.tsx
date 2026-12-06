@@ -1,3 +1,4 @@
+import { dashboardLead } from "@/lib/money";
 import type { Hypothesis, HypothesisResult } from "@/lib/types";
 import { int, money, reading } from "@/lib/words";
 import { ReadingChip } from "./finding-row";
@@ -19,7 +20,7 @@ export function Scorecard({ results, hypotheses }: { results: HypothesisResult[]
 
   return (
     <div className="mt-4 overflow-x-auto rounded-lg border border-border bg-surface">
-      <table className="w-full min-w-[760px] border-collapse text-small">
+      <table className="w-full min-w-[860px] border-collapse text-small">
         <caption className="sr-only">Last round&apos;s tests, one per row</caption>
         <thead>
           <tr className="border-b border-border text-left align-bottom text-label text-text-muted">
@@ -35,8 +36,11 @@ export function Scorecard({ results, hypotheses }: { results: HypothesisResult[]
                 <GapAxis />
               </span>
             </th>
-            <th scope="col" className="px-4 py-2 font-medium">
-              Verdict
+            <th scope="col" className="px-3 py-2 font-medium whitespace-nowrap">
+              Ad platform alone
+            </th>
+            <th scope="col" className="px-4 py-2 font-medium whitespace-nowrap">
+              Win Check
             </th>
           </tr>
         </thead>
@@ -50,6 +54,8 @@ export function Scorecard({ results, hypotheses }: { results: HypothesisResult[]
             const secondStats = flip ? r.a : r.b;
             const gap = r.override ? null : gapOf(r);
             const total = r.a.purchases + r.b.purchases;
+            const lead = dashboardLead(r);
+            const leadIsFirst = lead === (flip ? "b" : "a");
             return (
               <tr key={r.hypothesisId} className="border-b border-border last:border-0">
                 <td className="px-4 py-3 align-middle">
@@ -77,6 +83,9 @@ export function Scorecard({ results, hypotheses }: { results: HypothesisResult[]
                     <span className="text-text-muted">{r.override ? "Your call" : "No purchases on one side"}</span>
                   )}
                 </td>
+                <td className="px-3 py-3 align-middle whitespace-nowrap text-text-secondary">
+                  {lead ? (leadIsFirst ? "Make more" : "Make more of the second") : <span className="text-text-muted">No winner</span>}
+                </td>
                 <td className="px-4 py-3 align-middle">
                   <ReadingChip read={read} />
                 </td>
@@ -85,8 +94,26 @@ export function Scorecard({ results, hypotheses }: { results: HypothesisResult[]
           })}
         </tbody>
       </table>
-      <p className="border-t border-border px-4 py-2 text-label text-text-muted">
-        Dot: what showed. Bar: the likely range. A bar that crosses 0 could be no gap at all.
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-4 py-2 text-label text-text-muted">
+        <span className="inline-flex items-center gap-1.5">
+          <svg width="10" height="10" aria-hidden="true">
+            <circle cx="5" cy="5" r="4" fill="var(--text-muted)" />
+          </svg>
+          what showed
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <svg width="22" height="10" aria-hidden="true">
+            <rect x="0" y="1" width="22" height="8" rx="4" fill="var(--text-muted)" opacity="0.3" />
+          </svg>
+          likely range
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <svg width="4" height="12" aria-hidden="true">
+            <line x1="2" x2="2" y1="0" y2="12" stroke="var(--text-muted)" strokeWidth="1" />
+          </svg>
+          0: a bar across it could be no gap
+        </span>
+        <span>Ad platform alone: make more of any side 20%+ cheaper.</span>
       </p>
     </div>
   );
