@@ -3,7 +3,7 @@
 // sentences about the same numbers.
 
 import type { ClientFact, Flag, Hypothesis, HypothesisResult, PlanAction, TargetStatus } from "./types";
-import { SAME_HIGH, SAME_LOW } from "./stats";
+import { ALPHA, SAME_HIGH, SAME_LOW } from "./stats";
 
 export function money(x: number | null, opts: { cents?: boolean } = {}): string {
   if (x === null || !Number.isFinite(x)) return "n/a";
@@ -103,6 +103,9 @@ export type Reading = {
   headline: string;
 };
 
+/** Flags that fail "A fair test". */
+const NOT_FAIR: Flag["type"][] = ["confounded_design", "uneven_context", "different_dates", "uneven_spend"];
+
 function hasFlag(r: HypothesisResult, ...types: Flag["type"][]): boolean {
   return r.flags.some((f) => types.includes(f.type));
 }
@@ -154,7 +157,7 @@ function computedReading(r: HypothesisResult): Reading {
   const won = r.winner === "a" ? a : b;
   const lost = r.winner === "a" ? b : a;
 
-  if (hasFlag(r, "confounded_design", "uneven_context", "different_dates")) {
+  if (hasFlag(r, ...NOT_FAIR)) {
     return {
       key: "not_clean",
       label: "Not proven yet",
@@ -195,7 +198,7 @@ export const CHECK_NAMES = ["Enough purchases", "A fair test", "Still allowed"] 
 export function checksFor(r: HypothesisResult): [CheckState, CheckState, CheckState] {
   if (r.verdict === "not_testable") return ["na", "na", "na"];
   const enough: CheckState = r.verdict === "too_thin" ? "fail" : "pass";
-  const fair: CheckState = hasFlag(r, "confounded_design", "uneven_context", "different_dates") ? "fail" : "pass";
+  const fair: CheckState = hasFlag(r, ...NOT_FAIR) ? "fail" : "pass";
   const hasWinner = r.verdict === "supported" || r.verdict === "contradicted";
   const allowed: CheckState = !hasWinner ? "na" : hasFlag(r, "constraint_on_winner") ? "fail" : "pass";
   return [enough, fair, allowed];
@@ -255,6 +258,8 @@ export function flagSentence(flag: Flag, r: HypothesisResult, h: Hypothesis | un
       const meant = h?.variable && h.variable !== "other" ? `the ${h.variable}` : "what the brief meant to test";
       return `${cap(a)} ran only as ${flag.a.join(" and ")}, and ${b} only as ${flag.b.join(" and ")}. The gap could come from ${meant} or from the ${flag.tagKey}.`;
     }
+    case "uneven_spend":
+      return `${cap(a)} got ${pct(flag.shareA)} of the pair's spend and ${b} got ${pct(1 - flag.shareA)}. Past 2 to 1, the side that got less can look cheaper only because it reached the easiest buyers.`;
     case "different_dates":
       return flag.overlap === 0
         ? "The two sides never ran on the same days, so anything that changed between those weeks is mixed into the gap."
@@ -271,6 +276,7 @@ export function flagSentence(flag: Flag, r: HypothesisResult, h: Hypothesis | un
 export const FLAG_TITLE: Record<Flag["type"], string> = {
   confounded_design: "Two things changed at once",
   different_dates: "Ran at different times",
+  uneven_spend: "The platform split the money unevenly",
   uneven_context: "Something outside the ads hit one side more",
   shared_context: "Something outside the ads hit both sides",
   constraint_on_winner: "A client rule covers the winner",
@@ -308,13 +314,23 @@ export function finding(r: HypothesisResult, h: Hypothesis | undefined, facts: C
   let reason = "";
   switch (read.key) {
     case "thin": {
+      // A gap that clears the bar on its own can still be held back. Say which rule did it.
+      const clearsAlone = r.pValue !== null && r.pValue < ALPHA;
+      const split = r.flags.find((f) => f.type === "uneven_spend");
+      const why = split
+        ? `${flagSentence(split, r, h)} `
+        : clearsAlone && r.minPurchases !== null && total < r.minPurchases
+          ? `The gap clears 1 in 10, but under ${int(r.minPurchases)} purchases gaps this size are often luck. `
+          : clearsAlone && r.pRound !== null && r.pRound >= ALPHA
+            ? `On its own the gap clears 1 in 10. Counted with the round's other ${int(r.roundTests - 1)} tests, it does not. `
+            : "";
       // Say what a real answer costs, on the row, so "test again" comes with a price.
       if (r.morePurchasesNeeded !== null && r.sizedForRatio !== null) {
         const gap = r.sizedForRatio >= 1.99 ? "a 2x gap" : `a ${pct(r.sizedForRatio - 1)} gap`;
         const spend = r.moreSpendNeeded !== null ? `, roughly ${money(r.moreSpendNeeded)} of spend,` : "";
-        reason = `It takes about ${int(r.morePurchasesNeeded)} more purchases${spend} to tell ${gap} from luck.`;
+        reason = `${why}It takes about ${int(r.morePurchasesNeeded)} more purchases${spend} to tell ${gap} from luck.`;
       } else {
-        reason = "That is too few to tell a real gap from luck.";
+        reason = `${why}That is too few to tell a real gap from luck.`;
       }
       break;
     }
@@ -322,7 +338,7 @@ export function finding(r: HypothesisResult, h: Hypothesis | undefined, facts: C
       reason = `That is enough to say any real gap is under ${pct(widestGap(r))}.`;
       break;
     case "not_clean": {
-      const flag = flagOf("confounded_design") ?? flagOf("uneven_context") ?? flagOf("different_dates");
+      const flag = flagOf("confounded_design") ?? flagOf("uneven_context") ?? flagOf("different_dates") ?? flagOf("uneven_spend");
       const fact = factOf(flag);
       reason = flag ? `${fact ? `${firstSentence(fact.summary)} ` : ""}${flagSentence(flag, r, h)}` : "";
       break;
@@ -339,6 +355,7 @@ export function finding(r: HypothesisResult, h: Hypothesis | undefined, facts: C
         p < 0.001
           ? "A gap this big would come up by luck less than 1 time in 1,000."
           : `A gap this big would come up by luck about 1 time in ${int(1 / p)}.`;
+      if (r.roundTests > 1) reason += ` It still clears with all ${int(r.roundTests)} of this round's tests counted.`;
       break;
     }
     default:
@@ -370,6 +387,61 @@ export function platformSentence(results: HypothesisResult[]): string {
   if (lead === 0) return "";
   const who = lead === n ? (n === 1 ? "the one test shows" : `all ${n} tests show`) : `${lead} of the ${n} tests ${lead === 1 ? "shows" : "show"}`;
   return `In the ad platform, ${who} a winner: one side 20%+ cheaper per purchase.`;
+}
+
+/**
+ * Under the counts: the bar is shared by the round. Judged one by one, m tests
+ * at 1 in 10 would let a fake win through in up to 1 - 0.9^m of rounds.
+ */
+export function roundBarSentence(results: HypothesisResult[]): string {
+  const m = results[0]?.roundTests ?? 0;
+  if (m < 2) return "";
+  return `The 1-in-10 bar covers the whole round, not each test. ${int(m)} tests judged one by one would let a fake win through in up to 1 round in ${int(1 / (1 - 0.9 ** m))}.`;
+}
+
+/** What the win rests on, for the evidence: how solid, how far it reaches, what proof would cost. */
+export function solidLines(r: HypothesisResult, h: Hypothesis | undefined): string[] {
+  const out: string[] = [];
+  const read = reading(r).key;
+  const total = r.a.spend + r.b.spend;
+  if (total > 0 && !hasFlag(r, "uneven_spend")) {
+    const s = r.a.spend / total;
+    out.push(`Spend split ${pct(s)} to ${pct(1 - s)}. A split past 2 to 1 would fail "A fair test".`);
+  }
+  if ((read === "held_up" || read === "other_way" || read === "blocked") && r.winner) {
+    const won = r.winner === "a" ? r.a : r.b;
+    if (r.holdsIfLost !== null) {
+      out.push(
+        r.holdsIfLost === 0
+          ? "One purchase fewer on the winning side and it would not clear the bar."
+          : `Still a win if up to ${int(r.holdsIfLost)} of its ${int(won.purchases)} purchases were not real, such as double counts.`,
+      );
+    }
+    if (r.adPairs && r.adPairs.pairs > 1) {
+      out.push(`Ad by ad, the winning side was cheaper in ${int(r.adPairs.cheaper)} of ${int(r.adPairs.pairs)} pairs.`);
+    } else if (r.adPairs) {
+      const what = h?.variable && h.variable !== "other" ? `the ${h.variable}` : "the idea";
+      out.push(`This is 1 ad against 1. It shows this ad beat that one. A second pair would show it was ${what}.`);
+    }
+    for (const w of r.within) {
+      const all = w.parts.every((p) => p.cpaWon < p.cpaLost);
+      const parts = w.parts.map((p) => `${p.value} ${money(p.cpaWon)} vs ${money(p.cpaLost)}`).join(", ");
+      out.push(all ? `It held inside each ${w.key}: ${parts}.` : `It did not hold inside every ${w.key}: ${parts}.`);
+    }
+    if (read === "held_up" || read === "other_way") {
+      out.push("Proven for these ads and the people in them. Make one of the new ads a change, such as a new face, to see if the win carries.");
+    }
+  }
+  if (read === "thin" && r.moreSpendNeeded !== null && r.worthPerRound !== null && r.worthPerRound > 0) {
+    const rounds = r.moreSpendNeeded / r.worthPerRound;
+    const pays =
+      rounds < 1.5 ? "in about a round" : rounds > 20 ? "in more than 20 rounds" : `in about ${int(rounds)} rounds`;
+    out.push(
+      `Proof costs about ${money(r.moreSpendNeeded)}. At this client's spend, knowing the answer is worth about ${money(r.worthPerRound)} a round, so it pays back ${pays}.` +
+        (rounds > 4 ? " Cheaper: keep both in the normal mix and read them again next round." : ""),
+    );
+  }
+  return out;
 }
 
 export type VerdictCount = { label: string; tone: Tone; count: number; meaning: string };

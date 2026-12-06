@@ -43,6 +43,7 @@ import {
   reading,
   type Reading,
   sizingSentence,
+  solidLines,
   TARGET_SHORT,
 } from "@/lib/words";
 import { cn } from "@/lib/cn";
@@ -410,6 +411,7 @@ export function TestRow({
   const found = finding(result, hypothesis, facts);
   const chance = chanceSentence(result);
   const sizing = sizingSentence(result);
+  const solid = solidLines(result, hypothesis);
 
   // Client statements tied to this test that no flag has already shown.
   const flagged = new Set(result.flags.map((f) => ("factId" in f ? f.factId : "")));
@@ -462,6 +464,13 @@ export function TestRow({
           <p className="mt-2 text-small text-text">
             {chance} {sizing}
           </p>
+        )}
+        {solid.length > 0 && (
+          <ul className="mt-2 grid list-disc gap-1 pl-4 text-small text-text-secondary">
+            {solid.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
         )}
       </section>
 

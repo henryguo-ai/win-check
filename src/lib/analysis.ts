@@ -2,7 +2,16 @@
 // into verdicts, flags and the set of actions the evidence allows.
 // Everything here is deterministic. The model never sees or sets these fields.
 
-import { armStats, compare } from "./stats";
+import {
+  ALPHA,
+  armStats,
+  binomialTwoSidedP,
+  compare,
+  MIN_SPEND_SHARE,
+  roundAdjusted,
+  sizeRetest,
+  type Comparison,
+} from "./stats";
 import type {
   Ad,
   ArmStats,
@@ -115,7 +124,7 @@ export function allowedActions(result: Omit<HypothesisResult, "allowedActions">)
       return ["stop"];
   }
 
-  if (has("confounded_design") || has("uneven_context") || has("different_dates")) return ["retest", "stop"];
+  if (has("confounded_design") || has("uneven_context") || has("different_dates") || has("uneven_spend")) return ["retest", "stop"];
   if (blocked) return ["rework", "stop"];
 
   const winner = result.winner === "a" ? result.a : result.b;
@@ -124,20 +133,85 @@ export function allowedActions(result: Omit<HypothesisResult, "allowedActions">)
   return ["scale", "retest"];
 }
 
-function analyzeHypothesis(
-  client: Client,
-  h: Hypothesis,
-  facts: ClientFact[],
-  override: Override | undefined,
-): HypothesisResult {
+/** Share of next round's slots that ride on one answer, as in the sample plans (5 of 12, 3 of 10). */
+const SLOTS_ON_ONE_ANSWER = 0.4;
+
+type Prepared = { h: Hypothesis; adsA: Ad[]; adsB: Ad[]; a: ArmStats; b: ArmStats; cmp: Comparison };
+
+function prepare(client: Client, h: Hypothesis): Prepared {
   const byId = new Map(client.ads.map((a) => [a.id, a]));
   const pick = (ids: string[]) => [...new Set(ids)].map((id) => byId.get(id)).filter((a): a is Ad => Boolean(a));
   const adsA = pick(h.armA.adIds);
   const adsB = pick(h.armB.adIds);
-
   const a = armStats(h.armA.label, adsA, client.targetCpa);
   const b = armStats(h.armB.label, adsB, client.targetCpa);
-  const cmp = compare(a, b);
+  return { h, adsA, adsB, a, b, cmp: compare(a, b) };
+}
+
+/**
+ * How many purchases the winner could lose (double counts, wrong credit) and
+ * still clear the bar, with the round's other tests held as they are.
+ */
+function holdsIfLost(p: Prepared, rawPs: number[], at: number): number | null {
+  const { a, b, cmp } = p;
+  if (!cmp.winner || at < 0) return null;
+  const share = a.spend / (a.spend + b.spend);
+  for (let k = 1; ; k++) {
+    const wa = cmp.winner === "a" ? a.purchases - k : a.purchases;
+    const wb = cmp.winner === "b" ? b.purchases - k : b.purchases;
+    if (wa < 0 || wb < 0) return k - 1;
+    const n = wa + wb;
+    const ahead = cmp.winner === "a" ? wa / n > share : wa / n < share;
+    const raw = binomialTwoSidedP(wa, n, share);
+    const ps = [...rawPs];
+    ps[at] = raw;
+    if (!ahead || n < (cmp.minPurchases ?? 0) || raw >= ALPHA || roundAdjusted(ps)[at] >= ALPHA) return k - 1;
+  }
+}
+
+function cpaOf(ads: Ad[]): number {
+  const spend = ads.reduce((s, x) => s + x.spend, 0);
+  const purchases = ads.reduce((s, x) => s + x.purchases, 0);
+  return purchases > 0 ? spend / purchases : Infinity;
+}
+
+/** Ad by ad, and inside every tag value both sides share (each creator, each length). */
+function reach(won: Ad[], lost: Ad[]): Pick<HypothesisResult, "adPairs" | "within"> {
+  let cheaper = 0;
+  for (const x of won) for (const y of lost) if (cpaOf([x]) < cpaOf([y])) cheaper++;
+  const keys = [...new Set([...won, ...lost].flatMap((x) => Object.keys(x.tags)))];
+  const within: HypothesisResult["within"] = [];
+  for (const key of keys) {
+    const vw = tagValues(won, key);
+    const vl = tagValues(lost, key);
+    if (vw.length < 2 || vw.length !== vl.length || !vw.every((v) => vl.includes(v))) continue;
+    within.push({
+      key,
+      parts: vw.map((value) => ({
+        value,
+        cpaWon: cpaOf(won.filter((x) => x.tags[key] === value)),
+        cpaLost: cpaOf(lost.filter((x) => x.tags[key] === value)),
+      })),
+    });
+  }
+  return { adPairs: { cheaper, pairs: won.length * lost.length }, within };
+}
+
+function finish(
+  client: Client,
+  p: Prepared,
+  round: { pRound: number | null; roundTests: number; rawPs: number[]; at: number; spendPerSlot: number },
+  facts: ClientFact[],
+  override: Override | undefined,
+): HypothesisResult {
+  const { h, adsA, adsB, a, b } = p;
+
+  // The bar is held across the round: a win that only clears it when this test is
+  // looked at alone goes back to "not proven yet".
+  let cmp = p.cmp;
+  if (cmp.winner && round.pRound !== null && round.pRound >= ALPHA) {
+    cmp = { ...cmp, verdict: "too_thin", winner: null, ...sizeRetest(a, b) };
+  }
 
   const flags: Flag[] = [];
   if (adsA.length > 0 && adsB.length > 0) {
@@ -145,6 +219,10 @@ function analyzeHypothesis(
 
     const overlap = flightOverlap(adsA, adsB);
     if (overlap < MIN_FLIGHT_OVERLAP) flags.push({ type: "different_dates", overlap });
+
+    const total = a.spend + b.spend;
+    const shareA = total > 0 ? a.spend / total : 0.5;
+    if (total > 0 && Math.min(shareA, 1 - shareA) < MIN_SPEND_SHARE) flags.push({ type: "uneven_spend", shareA });
 
     for (const f of facts) {
       if (f.kind !== "context_event" || !f.window) continue;
@@ -174,7 +252,28 @@ function analyzeHypothesis(
     }
   }
 
-  const partial = { hypothesisId: h.id, a, b, ...cmp, winner, flags, override };
+  const n = a.purchases + b.purchases;
+  const slots = Math.max(2, Math.round(client.nextRoundSlots * SLOTS_ON_ONE_ANSWER));
+  const g = cmp.sizedForRatio;
+  const worthPerRound =
+    cmp.verdict === "too_thin" && g !== null && n > 0
+      ? slots * round.spendPerSlot * (n / (a.spend + b.spend)) * ((g - 1) / (g + 1)) * client.targetCpa
+      : null;
+
+  const partial = {
+    hypothesisId: h.id,
+    a,
+    b,
+    ...cmp,
+    winner,
+    flags,
+    override,
+    pRound: round.pRound,
+    roundTests: round.roundTests,
+    holdsIfLost: cmp.winner ? holdsIfLost(p, round.rawPs, round.at) : null,
+    ...(cmp.winner ? reach(cmp.winner === "a" ? adsA : adsB, cmp.winner === "a" ? adsB : adsA) : { adPairs: null, within: [] }),
+    worthPerRound,
+  };
   return { ...partial, allowedActions: allowedActions(partial) };
 }
 
@@ -185,9 +284,29 @@ export function analyze(
   extraction: Extraction,
   overrides: Overrides = {},
 ): { results: HypothesisResult[]; otherAds: ArmStats[] } {
-  const results = extraction.hypotheses.map((h) => analyzeHypothesis(client, h, extraction.facts, overrides[h.id]));
+  const prepared = extraction.hypotheses.map((h) => prepare(client, h));
+
+  // One bar for the whole round. Tests that could be compared share it.
+  const counted = prepared.map((p, i) => ({ p, i })).filter(({ p }) => p.cmp.verdict !== "not_testable" && p.cmp.pValue !== null);
+  const rawPs = counted.map(({ p }) => p.cmp.pValue as number);
+  const adjusted = roundAdjusted(rawPs);
+  const slotOf = new Map(counted.map(({ i }, k) => [i, k]));
 
   const tested = new Set(extraction.hypotheses.flatMap((h) => [...h.armA.adIds, ...h.armB.adIds]));
+  const testAds = client.ads.filter((a) => tested.has(a.id));
+  const spendPerSlot = testAds.length ? testAds.reduce((s, a) => s + a.spend, 0) / testAds.length : 0;
+
+  const results = prepared.map((p, i) => {
+    const at = slotOf.get(i) ?? -1;
+    return finish(
+      client,
+      p,
+      { pRound: at >= 0 ? adjusted[at] : null, roundTests: counted.length, rawPs, at, spendPerSlot },
+      extraction.facts,
+      overrides[p.h.id],
+    );
+  });
+
   const otherAds = client.ads
     .filter((a) => !tested.has(a.id))
     .map((a) => armStats(a.name, [a], client.targetCpa));

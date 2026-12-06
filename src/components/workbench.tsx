@@ -7,7 +7,7 @@ import { analyze, type Overrides } from "@/lib/analysis";
 import { checkExtraction, enforcePlan } from "@/lib/checks";
 import { planAsText } from "@/lib/plan-text";
 import type { Client, ClientFact, Extraction, Override, Plan, PlanItem, RunMeta, SourceRef } from "@/lib/types";
-import { adSentence, FACT_GROUP_TITLE, int, money, headlineSentence, platformSentence, readingOrder, verdictCounts } from "@/lib/words";
+import { adSentence, FACT_GROUP_TITLE, int, money, headlineSentence, platformSentence, readingOrder, roundBarSentence, verdictCounts } from "@/lib/words";
 import { cn } from "@/lib/cn";
 import { ChecksList } from "./checks-list";
 import { AskRow, TestRow } from "./finding-row";
@@ -362,6 +362,7 @@ export function Workbench({
             })}
           </ul>
         )}
+        {roundBarSentence(results) && <p className="mt-2 text-small text-text-muted">{roundBarSentence(results)}</p>}
       </section>
 
       <section aria-labelledby="plan-title" className="mt-10">

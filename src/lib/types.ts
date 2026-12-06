@@ -103,6 +103,7 @@ export type Verdict =
 export type Flag =
   | { type: "confounded_design"; tagKey: string; a: string[]; b: string[] }
   | { type: "different_dates"; overlap: number }
+  | { type: "uneven_spend"; shareA: number }
   | { type: "uneven_context"; factId: string; shareA: number; shareB: number }
   | { type: "shared_context"; factId: string; share: number }
   | { type: "constraint_on_winner"; factId: string; adIds: string[] };
@@ -127,6 +128,20 @@ export type HypothesisResult = {
   moreSpendNeeded: number | null;
   /** The gap (as a ratio) the retest was sized to detect. */
   sizedForRatio: number | null;
+  /** The p-value after allowing for every test in the round (Benjamini-Hochberg). */
+  pRound: number | null;
+  /** How many tests the round's bar was shared across. */
+  roundTests: number;
+  /** Purchases a pair needs before a win can be called. */
+  minPurchases: number | null;
+  /** Purchases the winner could lose (double counts, wrong credit) and still win. */
+  holdsIfLost: number | null;
+  /** Ad by ad: pairs where the winning side's ad was cheaper. */
+  adPairs: { cheaper: number; pairs: number } | null;
+  /** For a tag both sides share (creator, length): the winner's lead inside each value. */
+  within: { key: string; parts: { value: string; cpaWon: number; cpaLost: number }[] }[];
+  /** Thin results only: what knowing the answer is worth per round at this client's spend. */
+  worthPerRound: number | null;
   flags: Flag[];
   allowedActions: PlanAction[];
   /** Set when the strategist overruled the computed verdict. */

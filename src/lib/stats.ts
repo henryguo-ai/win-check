@@ -26,6 +26,13 @@ export const SAME_HIGH = 1.25;
  */
 const MIN_DETECTABLE_RATIO = 1.25;
 const MAX_ASSUMED_RATIO = 2;
+/**
+ * A fair test needs a fair split of the money: the smaller side got at least a
+ * third of the pair's spend (no worse than 2 to 1). Past that, the platform chose
+ * who got the money, and spend level alone can move cost per purchase by about
+ * as much as the gaps we call "no difference".
+ */
+export const MIN_SPEND_SHARE = 1 / 3;
 
 // ---------- small numeric helpers ----------
 
@@ -140,6 +147,8 @@ export type Comparison = {
   moreSpendNeeded: number | null;
   /** The gap (as a ratio) the retest was sized to detect. */
   sizedForRatio: number | null;
+  /** Purchases the pair needs before a win can be called. */
+  minPurchases: number | null;
 };
 
 const EMPTY: Comparison = {
@@ -152,6 +161,7 @@ const EMPTY: Comparison = {
   morePurchasesNeeded: null,
   moreSpendNeeded: null,
   sizedForRatio: null,
+  minPurchases: null,
 };
 
 /**
@@ -166,21 +176,65 @@ export function purchasesNeeded(rateRatio: number, shareIfEqual: number): number
   return Math.ceil((top / (p1 - p0)) ** 2);
 }
 
+/**
+ * The fewest purchases a pair needs before a win is called: what it takes to
+ * catch a 2x gap 4 times in 5 (54 at an even split). The page already tells
+ * people a thin test needs this many, so a win on fewer would contradict it.
+ * Below it, wins that clear the bar are often luck and overstate the gap.
+ */
+export function minPurchases(shareIfEqual: number): number {
+  return purchasesNeeded(MAX_ASSUMED_RATIO, shareIfEqual);
+}
+
+/** What a retest would take, sized to the gap showing (held between 1.25x and 2x). */
+export function sizeRetest(
+  a: ArmStats,
+  b: ArmStats,
+): Pick<Comparison, "morePurchasesNeeded" | "moreSpendNeeded" | "sizedForRatio"> {
+  const n = a.purchases + b.purchases;
+  const shareIfEqual = a.spend / (a.spend + b.spend);
+  if (n === 0) {
+    return { morePurchasesNeeded: purchasesNeeded(MIN_DETECTABLE_RATIO, shareIfEqual), moreSpendNeeded: null, sizedForRatio: MIN_DETECTABLE_RATIO };
+  }
+  const oddsIfEqual = shareIfEqual / (1 - shareIfEqual);
+  const share = a.purchases / n;
+  const rr = share >= 1 ? Infinity : share / (1 - share) / oddsIfEqual;
+  const showing = Number.isFinite(rr) && rr > 0 ? Math.max(rr, 1 / rr) : MAX_ASSUMED_RATIO;
+  const sizedForRatio = Math.min(MAX_ASSUMED_RATIO, Math.max(showing, MIN_DETECTABLE_RATIO));
+  const needed = purchasesNeeded(sizedForRatio, shareIfEqual);
+  // If the count already clears the bar on paper, half as much again is still the honest ask.
+  const morePurchasesNeeded = needed > n ? needed - n : Math.ceil(n * 0.5);
+  const moreSpendNeeded = Math.round((morePurchasesNeeded * (a.spend + b.spend)) / n);
+  return { morePurchasesNeeded, moreSpendNeeded, sizedForRatio };
+}
+
+/**
+ * Benjamini-Hochberg adjusted p-values. Holding these under the bar keeps the
+ * share of "Proven" calls that are luck to about 1 in 10, however many tests a round has.
+ */
+export function roundAdjusted(ps: number[]): number[] {
+  const m = ps.length;
+  const order = ps.map((p, i) => ({ p, i })).sort((x, y) => x.p - y.p);
+  const out = new Array<number>(m);
+  let running = 1;
+  for (let rank = m; rank >= 1; rank--) {
+    const { p, i } = order[rank - 1];
+    running = Math.min(running, (p * m) / rank);
+    out[i] = Math.min(1, running);
+  }
+  return out;
+}
+
 export function compare(a: ArmStats, b: ArmStats): Comparison {
   if (a.adIds.length === 0 || b.adIds.length === 0 || a.spend <= 0 || b.spend <= 0) return EMPTY;
 
   const n = a.purchases + b.purchases;
   const shareIfEqual = a.spend / (a.spend + b.spend);
 
+  const minN = minPurchases(shareIfEqual);
+
   if (n === 0) {
-    const needed = purchasesNeeded(MIN_DETECTABLE_RATIO, shareIfEqual);
-    return {
-      ...EMPTY,
-      verdict: "too_thin",
-      pValue: 1,
-      morePurchasesNeeded: needed,
-      sizedForRatio: MIN_DETECTABLE_RATIO,
-    };
+    return { ...EMPTY, verdict: "too_thin", pValue: 1, minPurchases: minN, ...sizeRetest(a, b) };
   }
 
   const pValue = binomialTwoSidedP(a.purchases, n, shareIfEqual);
@@ -202,7 +256,7 @@ export function compare(a: ArmStats, b: ArmStats): Comparison {
   let verdict: Verdict;
   let winner: "a" | "b" | null = null;
 
-  if (pValue < ALPHA) {
+  if (pValue < ALPHA && n >= minN) {
     winner = rr > 1 ? "a" : "b";
     verdict = winner === "a" ? "supported" : "contradicted";
   } else if (
@@ -216,17 +270,8 @@ export function compare(a: ArmStats, b: ArmStats): Comparison {
     verdict = "too_thin";
   }
 
-  let morePurchasesNeeded: number | null = null;
-  let moreSpendNeeded: number | null = null;
-  let sizedForRatio: number | null = null;
-  if (verdict === "too_thin") {
-    const showing = Number.isFinite(rr) && rr > 0 ? Math.max(rr, 1 / rr) : MAX_ASSUMED_RATIO;
-    sizedForRatio = Math.min(MAX_ASSUMED_RATIO, Math.max(showing, MIN_DETECTABLE_RATIO));
-    const needed = purchasesNeeded(sizedForRatio, shareIfEqual);
-    // If the count already clears the bar on paper, half as much again is still the honest ask.
-    morePurchasesNeeded = needed > n ? needed - n : Math.ceil(n * 0.5);
-    moreSpendNeeded = Math.round((morePurchasesNeeded * (a.spend + b.spend)) / n);
-  }
+  const sizing =
+    verdict === "too_thin" ? sizeRetest(a, b) : { morePurchasesNeeded: null, moreSpendNeeded: null, sizedForRatio: null };
 
   return {
     verdict,
@@ -235,8 +280,7 @@ export function compare(a: ArmStats, b: ArmStats): Comparison {
     cpaRatio,
     cpaRatioLow,
     cpaRatioHigh,
-    morePurchasesNeeded,
-    moreSpendNeeded,
-    sizedForRatio,
+    ...sizing,
+    minPurchases: minN,
   };
 }
