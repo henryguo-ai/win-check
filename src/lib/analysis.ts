@@ -265,6 +265,8 @@ function finish(
 
     for (const f of facts) {
       if (f.kind !== "context_event" || !f.window) continue;
+      // An event the notes tie to particular ads only touches tests that include one of them.
+      if (f.adIds.length > 0 && ![...adsA, ...adsB].some((x) => f.adIds.includes(x.id))) continue;
       const shareA = shareInWindow(adsA, f.window);
       const shareB = shareInWindow(adsB, f.window);
       if (Math.max(shareA, shareB) < MIN_EXPOSURE) continue;

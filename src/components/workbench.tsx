@@ -378,11 +378,8 @@ export function Workbench({
         <h2 id="proved-title" className="mt-1 text-display font-normal tracking-[-0.025em] text-text sm:text-hero">
           {headlineSentence(results)}
         </h2>
-        {(platformSentence(results) || dashboardCost) && (
-          <p className="mt-2 text-body text-balance text-text-secondary sm:text-lead">
-            {platformSentence(results)} {dashboardCost}
-          </p>
-        )}
+        {platformSentence(results) && <p className="mt-2 text-body text-text-secondary sm:text-lead">{platformSentence(results)}</p>}
+        {dashboardCost && <p className="mt-0.5 text-body text-text sm:text-lead">{dashboardCost}</p>}
         {moved.length > 0 && (
           <details className="mt-1.5">
             <summary className="cursor-pointer text-small text-accent hover:underline">See which ads move</summary>
