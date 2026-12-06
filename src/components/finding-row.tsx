@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BarChart3,
   Ban,
   ChevronDown,
   CircleCheck,
@@ -14,7 +15,6 @@ import {
   ShieldCheck,
   Undo2,
   UserRoundCheck,
-  Wallet,
 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import type {
@@ -407,7 +407,7 @@ export function TestRow({
   facts,
   item,
   cost,
-  waitsAt = null,
+  platformSays = null,
   outdated,
   onOpen,
   onOverride,
@@ -420,8 +420,8 @@ export function TestRow({
   item: PlanItem | null;
   /** New ads and spend for this line, from code. Null when there is no step. */
   cost: LineCost | null;
-  /** Set when last round's budget does not cover this line: the budget it was priced against. */
-  waitsAt?: string | null;
+  /** Set when the ad platform alone would do something else here: what it would do. */
+  platformSays?: string | null;
   /** The strategist changed their call on this test after the step was drafted. */
   outdated: boolean;
   onOpen: OpenSource;
@@ -456,23 +456,28 @@ export function TestRow({
         </>
       }
       notes={
-        waitsAt && !outdated && !item?.changedFrom ? (
-          <p className="mt-1.5 flex items-start gap-1 text-small text-caution">
-            <Wallet size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-            Not paid for at {waitsAt}.
-          </p>
-        ) : outdated ? (
-          <p className="mt-1.5 flex items-start gap-1 text-small text-caution">
-            <UserRoundCheck size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-            This step was written before your call. It needs a redraft.
-          </p>
-        ) : item?.changedFrom ? (
-          <p className="mt-1.5 flex items-start gap-1 text-small text-caution">
-            <ShieldCheck size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-            The draft said &quot;{ACTION_LABEL[item.changedFrom].toLowerCase()}&quot;. The evidence doesn&apos;t allow that, so the
-            checks changed it to &quot;{ACTION_LABEL[item.action].toLowerCase()}&quot;.
-          </p>
-        ) : null
+        <>
+          {platformSays && (
+            <p className="mt-1.5 flex items-start gap-1.5 text-small text-text-secondary">
+              <BarChart3 size={14} className="mt-0.5 shrink-0 text-text-muted" aria-hidden="true" />
+              <span>
+                The ad platform alone would say: <span className="text-text">{platformSays.charAt(0).toLowerCase() + platformSays.slice(1)}</span>
+              </span>
+            </p>
+          )}
+          {outdated ? (
+            <p className="mt-1.5 flex items-start gap-1 text-small text-caution">
+              <UserRoundCheck size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+              This step was written before your call. It needs a redraft.
+            </p>
+          ) : item?.changedFrom ? (
+            <p className="mt-1.5 flex items-start gap-1 text-small text-caution">
+              <ShieldCheck size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+              The draft said &quot;{ACTION_LABEL[item.changedFrom].toLowerCase()}&quot;. The evidence doesn&apos;t allow that, so the
+              checks changed it to &quot;{ACTION_LABEL[item.action].toLowerCase()}&quot;.
+            </p>
+          ) : null}
+        </>
       }
       openLabel="See the evidence"
       closeLabel="Hide the evidence"

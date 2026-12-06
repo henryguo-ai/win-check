@@ -87,7 +87,7 @@ export function Sources({
     <section aria-labelledby="sources-title" className="mt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
         <h2 id="sources-title" className="text-small font-medium text-accent">
-          Read for {client.round.label} · {shortDate(client.round.start)} to {shortDate(client.round.end)}
+          Read for last round · {shortDate(client.round.start)} to {shortDate(client.round.end)}
         </h2>
         <p className="text-label text-text-muted">
           Sample data, all made up.

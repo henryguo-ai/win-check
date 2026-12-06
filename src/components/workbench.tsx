@@ -29,7 +29,6 @@ import { planAsText } from "@/lib/plan-text";
 import type { Client, ClientFact, Extraction, Override, Plan, PlanItem, RunMeta, SourceRef } from "@/lib/types";
 import {
   adSentence,
-  budgetLines,
   DASHBOARD_RULE,
   FACT_GROUP_TITLE,
   int,
@@ -46,6 +45,7 @@ import {
 import { cn } from "@/lib/cn";
 import { ChecksList } from "./checks-list";
 import { AskRow, OpenRow, TestRow } from "./finding-row";
+import { ExampleCase, pickCase } from "./example-case";
 import { Scorecard } from "./scorecard";
 import { Quote, shortDate } from "./quote";
 import { SourceDrawer } from "./source-drawer";
@@ -100,8 +100,6 @@ function SlotStrip({ used, rerun, open }: { used: number; rerun: number; open: n
   );
 }
 
-/** Round 6 -> Round 7. */
-const nextRound = (label: string) => label.replace(/\d+$/, (n) => String(Number(n) + 1));
 const EYEBROW = "text-small font-medium text-accent";
 
 /** The day a run finished. A live run happens in the visitor's browser, so it uses their clock. A saved run keeps its saved date. */
@@ -288,14 +286,18 @@ export function Workbench({
   }, [plan, tests, funding]);
   const rules = facts.filter((f) => f.kind === "constraint");
   const shape = funding ? planShape(client, funding) : null;
-  const budget = funding ? budgetLines(client, funding) : null;
-  const fundableIdeas = funding
-    ? funding.funded.reduce((s, x) => s + (x.kind === "ideas" ? x.count : 0), 0)
-    : null;
   // Where the open-slots row goes: after the last line that has ads.
   const openAt = lines.findIndex((l) => (l.item?.slots ?? 0) === 0);
   const platform = platformLine(client, results, plan);
   const moved = plan ? movedRows(results, plan) : [];
+  const movedFor = (id: string) => {
+    const m = moved.find((x) => x.id === id);
+    return m ? m.platform : null;
+  };
+  const exampleCase = useMemo(
+    () => pickCase(results, run.extraction.hypotheses, plan?.items ?? []),
+    [results, run.extraction.hypotheses, plan],
+  );
   const allChecks = [...readingChecks, ...(enforced?.checks ?? [])];
   const failed = allChecks.filter((c) => c.failures.length > 0);
   // A plan that is waiting for a redraft fails the checks by design. The notice above the tests covers it.
@@ -374,7 +376,7 @@ export function Workbench({
           </div>
         </div>
         <p className="mt-2.5 text-small text-text-muted">
-          {base.category} · {base.round.label} (one batch of new ads) ended {shortDate(base.round.end)} · {int(base.ads.length)} ads ·{" "}
+          {base.category} · Last round ended {shortDate(base.round.end)} · {int(base.ads.length)} ads ·{" "}
           {money(totals.spend)} · {int(totals.purchases)} purchases · Target {money(base.targetCpa)} · Next round {base.nextRoundSlots} ads
         </p>
       </div>
@@ -426,53 +428,15 @@ export function Workbench({
         </p>
       )}
 
-      <section aria-labelledby="proved-title" className="mt-7">
-        <p className={EYEBROW}>
-          What {base.round.label} proved
-        </p>
-        <h2 id="proved-title" className="mt-1 text-display font-normal tracking-[-0.025em] text-text sm:text-hero">
-          {headlineSentence(results)}
-        </h2>
-        {platform && <p className="mt-2 text-body text-text-secondary sm:text-lead">{platform}</p>}
-        {moved.length > 0 && (
-          <details className="mt-1.5">
-            <summary className="cursor-pointer text-small text-accent hover:underline">See which ads move</summary>
-            <div className="mt-2 max-w-[760px] overflow-x-auto rounded-lg border border-border bg-surface p-3">
-              <table className="w-full min-w-[560px] border-collapse text-small">
-                <thead>
-                  <tr className="border-b border-border text-left text-label text-text-muted">
-                    <th scope="col" className="py-1.5 pr-3 text-right font-medium">Ads</th>
-                    <th scope="col" className="px-3 py-1.5 font-medium">The ad platform alone</th>
-                    <th scope="col" className="px-3 py-1.5 font-medium">Win Check</th>
-                    <th scope="col" className="py-1.5 pl-3 font-medium">Why</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {moved.map((m) => (
-                    <tr key={m.id} className="border-b border-border last:border-0">
-                      <td className="num py-2 pr-3 text-right text-text">{m.ads}</td>
-                      <td className="px-3 py-2 text-text">{m.platform}</td>
-                      <td className="px-3 py-2 font-medium text-text">
-                        <a href={`#test-${m.id}`} className="hover:underline">{m.winCheck}</a>
-                      </td>
-                      <td className="py-2 pl-3 text-text-secondary">{m.why}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="mt-2 text-label text-text-muted">{DASHBOARD_RULE}</p>
-            </div>
-          </details>
-        )}
-        <Scorecard results={results} hypotheses={hyps} />
-      </section>
+      {exampleCase && <ExampleCase client={client} facts={facts} c={exampleCase} />}
+
 
       <section aria-labelledby="plan-title" className="mt-10">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
           <div className="min-w-[240px] flex-1">
             <p className={EYEBROW}>{plan ? "The plan" : base.round.label}</p>
             <h2 id="plan-title" className="mt-1 text-lead font-normal tracking-[-0.015em] text-text sm:text-display">
-              {plan ? `What to make in ${nextRound(base.round.label)}` : "The tests, one by one"}
+              {plan ? "What to make next round" : "The tests, one by one"}
             </h2>
           </div>
           {plan && (
@@ -480,7 +444,7 @@ export function Workbench({
               <Button
                 onClick={async () => {
                   try {
-                    await navigator.clipboard.writeText(planAsText(client, plan, run.extraction, results, funding?.costs, budget ? funding?.waits : [], budget ? funding?.budget : undefined));
+                    await navigator.clipboard.writeText(planAsText(client, plan, run.extraction, results, funding?.costs));
                     setCopied(true);
                     setTimeout(() => setCopied(false), 2000);
                   } catch {
@@ -501,30 +465,9 @@ export function Workbench({
               {funding && <SlotStrip used={funding.used} rerun={funding.rerun} open={funding.open} />}
               <span className="font-medium text-text tabular-nums">{shape.shape}</span>
             </span>
-            <span className={cn("text-text-secondary", shape.over && "font-medium text-caution")} title={shape.rates}>
-              {shape.spend}
-            </span>
           </div>
         )}
 
-        {budget && (
-          <div className="mt-3 rounded-lg border border-caution bg-caution-soft px-4 py-3 text-small text-text">
-            <p className="font-medium">{budget.title}</p>
-            <ul className={cn("grid gap-1", budget.first.length > 0 && "mt-1.5")}>
-              {budget.first.map((t, i) => (
-                <li key={`f${i}`}>
-                  <span className="font-medium">{i === 0 ? "First" : "Then"}:</span> {t}
-                </li>
-              ))}
-              {budget.waits.map((t, i) => (
-                <li key={`w${i}`} className="text-text-secondary">
-                  <span className="font-medium text-text">Waits:</span> {t}
-                </li>
-              ))}
-            </ul>
-            {budget.rule && <p className="mt-1.5 text-label text-text-muted">{budget.rule}</p>}
-          </div>
-        )}
 
         {backdrop.map((f) => (
           <p key={f.id} className="mt-2 flex items-start gap-1.5 text-body text-text-secondary">
@@ -599,7 +542,7 @@ export function Workbench({
           <ul className="mt-3 divide-y divide-border rounded-lg border border-border bg-surface shadow-[0_1px_2px_rgba(29,33,41,0.04)]">
             {lines.map((line, i) => (
               <Fragment key={line.kind === "test" ? `${line.h.id}-${i}` : `ask-${i}`}>
-                {funding && funding.open > 0 && i === openAt && <OpenRow count={funding.open} fundable={fundableIdeas} roundLabel={client.round.label} />}
+                {funding && funding.open > 0 && i === openAt && <OpenRow count={funding.open} fundable={null} roundLabel={client.round.label} />}
                 {line.kind === "test" ? (
                   <TestRow
                     client={client}
@@ -608,7 +551,7 @@ export function Workbench({
                     facts={facts}
                     item={line.item}
                     cost={costOf(line.item)}
-                    waitsAt={budget && funding?.waits.some((c) => c.item === line.item) ? `${client.round.label}'s ${money(funding.budget)}` : null}
+                    platformSays={movedFor(line.h.id)}
                     outdated={outdated.has(line.h.id)}
                     onOpen={openSource}
                     onOverride={(o) => setOverride(line.h.id, o)}
@@ -618,7 +561,7 @@ export function Workbench({
                 )}
               </Fragment>
             ))}
-            {funding && funding.open > 0 && openAt === -1 && <OpenRow count={funding.open} fundable={fundableIdeas} roundLabel={client.round.label} />}
+            {funding && funding.open > 0 && openAt === -1 && <OpenRow count={funding.open} fundable={null} roundLabel={client.round.label} />}
           </ul>
         ) : (
           <p className="mt-3 rounded-lg border border-border bg-surface p-4 text-body text-text-secondary">
@@ -678,6 +621,47 @@ export function Workbench({
           )}
         </div>
       )}
+
+      <section aria-labelledby="proved-title" className="mt-12 border-t border-border pt-8">
+        <p className={EYEBROW}>
+          All of last round&apos;s tests
+        </p>
+        <h2 id="proved-title" className="mt-1 text-lead font-normal tracking-[-0.02em] text-text sm:text-display">
+          {headlineSentence(results)}
+        </h2>
+        {platform && <p className="mt-2 text-body text-text-secondary sm:text-lead">{platform}</p>}
+        {moved.length > 0 && (
+          <details className="mt-1.5">
+            <summary className="cursor-pointer text-small text-accent hover:underline">See which ads move</summary>
+            <div className="mt-2 max-w-[760px] overflow-x-auto rounded-lg border border-border bg-surface p-3">
+              <table className="w-full min-w-[560px] border-collapse text-small">
+                <thead>
+                  <tr className="border-b border-border text-left text-label text-text-muted">
+                    <th scope="col" className="py-1.5 pr-3 text-right font-medium">Ads</th>
+                    <th scope="col" className="px-3 py-1.5 font-medium">The ad platform alone</th>
+                    <th scope="col" className="px-3 py-1.5 font-medium">Win Check</th>
+                    <th scope="col" className="py-1.5 pl-3 font-medium">Why</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {moved.map((m) => (
+                    <tr key={m.id} className="border-b border-border last:border-0">
+                      <td className="num py-2 pr-3 text-right text-text">{m.ads}</td>
+                      <td className="px-3 py-2 text-text">{m.platform}</td>
+                      <td className="px-3 py-2 font-medium text-text">
+                        <a href={`#test-${m.id}`} className="hover:underline">{m.winCheck}</a>
+                      </td>
+                      <td className="py-2 pl-3 text-text-secondary">{m.why}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="mt-2 text-label text-text-muted">{DASHBOARD_RULE}</p>
+            </div>
+          </details>
+        )}
+        <Scorecard results={results} hypotheses={hyps} />
+      </section>
 
       <footer className="mt-12 grid gap-2 border-t border-border pt-4 text-small text-text-secondary">
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
