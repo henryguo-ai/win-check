@@ -34,12 +34,13 @@ const FACT_ORDER: ClientFact["kind"][] = ["constraint", "context_event", "reques
 /** What the tool reads, checks and gives back. Shown once at the top so a first-time reader knows what they are looking at. */
 const SOURCES = ["Performance data", "briefs", "call notes"];
 const CHECKS = ["Enough purchases?", "A fair test?", "Still allowed?"];
-/** Things a client might say on a call. One press fills the box, so a visitor can try the tool without thinking of a line. */
-const NOTE_EXAMPLES = [
-  "Legal cleared the claims language yesterday. We can use it again from January.",
-  "We are cutting next round to 8 ads. Budget is tight until Q1.",
-  "The founder now says no more testimonial ads. He wants product demos only.",
-];
+/** Lines a visitor can add with one press. Each one was run on the deployed app and changed the list. Only for the client it was run on. */
+const NOTE_EXAMPLES: Record<string, string[]> = {
+  northpeak: [
+    "Priya: legal now says no customer testimonials in any new ad, starting next round.",
+    "Priya wants one Spanish-language ad in the next round.",
+  ],
+};
 
 const EYEBROW = "text-small font-medium text-accent";
 
@@ -319,8 +320,8 @@ export function Workbench({
             The AI reads your line with the other documents, the code checks it again, and the list below changes. It takes
             about a minute.
           </p>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {NOTE_EXAMPLES.map((example) => (
+          <div className="mt-3 flex flex-wrap gap-1.5 empty:hidden">
+            {(NOTE_EXAMPLES[client.id] ?? []).map((example) => (
               <button
                 key={example}
                 type="button"
@@ -339,7 +340,7 @@ export function Workbench({
               onChange={(e) => setNoteDraft(e.target.value)}
               maxLength={NOTE_MAX}
               rows={2}
-              placeholder="Pick a line above, or type your own."
+              placeholder={NOTE_EXAMPLES[client.id] ? "Pick a line above, or type your own." : "For example, a new rule from their legal team, or a new ask."}
               className="min-w-[240px] flex-1 rounded-md border border-border-strong bg-surface p-2 text-body placeholder:text-text-muted"
             />
             <Button type="submit" variant="primary" disabled={!noteDraft.trim() || busy}>
