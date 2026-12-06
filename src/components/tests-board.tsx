@@ -7,6 +7,7 @@ import { REFERENCE } from "@/data/reference";
 import { SAVED_READINGS } from "@/data/saved";
 import type { Client } from "@/lib/types";
 import { cn } from "@/lib/cn";
+import { shortDate } from "./quote";
 import { type Readings, TestsTable } from "./tests-table";
 
 const EXAM = CLIENTS.filter((c) => c.id === EXAM_CLIENT_ID);
@@ -20,7 +21,7 @@ function savedReadings(): All {
   const all: All = {};
   for (const c of CLIENTS) {
     const saved = SAVED_READINGS[c.id];
-    all[c.id] = saved ? { extractions: saved.extractions, label: `saved, ${saved.model}` } : null;
+    all[c.id] = saved ? { extractions: saved.extractions, label: `saved run of ${shortDate(saved.ranAt)}, ${saved.model}` } : null;
   }
   return all;
 }
@@ -121,7 +122,7 @@ export function TestsBoard({ children }: { children: ReactNode }) {
         />
         <Score
           name="Practice"
-          meaning="The two clients the prompt is adjusted on. A high score here is expected."
+          meaning="The two clients the prompt may be adjusted on. A high score here is expected."
           cases={caseCount(PRACTICE)}
           {...aiScore(PRACTICE, all)}
         />
@@ -137,10 +138,14 @@ export function TestsBoard({ children }: { children: ReactNode }) {
       {children}
       {group(
         "Exam",
-        "Run after the prompt stops changing. One limit: the first prompt draft was written with all three clients in view.",
+        "Run once, after practice passed. One limit: the first prompt draft was written with all three clients in view.",
         EXAM,
       )}
-      {group("Practice", "The two clients I adjust the prompt on.", PRACTICE)}
+      {group(
+        "Practice",
+        "The two clients the prompt may be adjusted on. The first draft passed, so the prompt was never changed.",
+        PRACTICE,
+      )}
     </>
   );
 }

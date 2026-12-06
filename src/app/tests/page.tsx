@@ -21,7 +21,7 @@ const NOTES = [
   ["What counts as right", "The verdict, the next step and the reason all have to match the answer, on every run."],
   [
     "Why practice and exam",
-    "I wrote the cases, so a prompt adjusted until it passes them proves little. I adjust the prompt on two clients. The third is run after the prompt stops changing.",
+    "I wrote the cases, so a prompt adjusted until it passes them proves little. The prompt may be adjusted on two clients only. The third is run once, after the prompt stops changing.",
   ],
   [`Why ${RUNS_PER_CASE} runs`, "The AI can read the same call notes differently on two runs. A case that flips does not count."],
 ];
@@ -90,8 +90,8 @@ export default function TestsPage() {
           </h2>
           <ul className="mt-2 grid list-disc gap-2 rounded-lg bg-surface-muted p-4 pl-8 text-small text-text-secondary">
             <li>
-              {PLANTED.length} cases is a small test set, and the exam is {EXAM_CASES} of them. It shows the method, not a pass
-              rate anyone should quote.
+              {PLANTED.length} cases is a small test set, and the exam is {EXAM_CASES} of them. A clean score shows the method
+              works on these cases. It is not a pass rate anyone should quote.
             </li>
             <li>I wrote the cases and the answers. Nobody at an agency has checked that these are the mistakes that cost them.</li>
             <li>

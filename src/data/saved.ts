@@ -1,16 +1,20 @@
 import type { Extraction, Plan, RunMeta } from "@/lib/types";
+import readings from "./saved-readings.json";
+import runs from "./saved-runs.json";
 
-// Real model runs, saved so the page opens on a finished reading instead of a
-// spinner. Empty until the app has run once with an API key. Until then the app
-// shows the hand-written answer key and says so.
+// Real model runs, copied from the deployed app after they finished, so the
+// pages open on a finished reading instead of a spinner. Nothing in the two
+// JSON files was edited by hand. A client with no saved run falls back to the
+// hand-written answer key, and the page says so.
 
 export type SavedRun = { extraction: Extraction; plan: Plan; meta: RunMeta };
 
-export const SAVED: Record<string, SavedRun> = {};
+/** One full run per client for the home page: the reading and the plan drafted from it. */
+export const SAVED = runs as unknown as Record<string, SavedRun>;
 
 // Readings saved for the test page: the full set of runs for one client, so
 // the page can show which cases came out right every time.
 
 export type SavedReadings = { model: string; ranAt: string; extractions: Extraction[] };
 
-export const SAVED_READINGS: Record<string, SavedReadings> = {};
+export const SAVED_READINGS = readings as unknown as Record<string, SavedReadings>;

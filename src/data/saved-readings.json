@@ -1,0 +1,1984 @@
+{
+ "northpeak": {
+  "model": "claude-opus-5-5",
+  "ranAt": "2026-12-05",
+  "extractions": [
+   {
+    "hypotheses": [
+     {
+      "id": "h1",
+      "statement": "A customer talking about their own hairline will beat Dr. Patel explaining how the treatment works.",
+      "source": {
+       "docId": "np-brief-6a",
+       "quote": "Our bet is that a customer talking about their own hairline will beat Dr. Patel explaining how the treatment works."
+      },
+      "variable": "concept",
+      "armA": {
+       "label": "customer testimonials",
+       "adIds": [
+        "NP-01",
+        "NP-02",
+        "NP-03",
+        "NP-04"
+       ]
+      },
+      "armB": {
+       "label": "Dr. Patel explainers",
+       "adIds": [
+        "NP-05",
+        "NP-06",
+        "NP-07",
+        "NP-08"
+       ]
+      },
+      "mappingNote": "The brief names all eight ads. Each side has two scripts cut at 30s and 15s, so length is balanced. The Maya ads NP-09 to NP-12 belong to the add-on tests, and NP-13 is a carry-over, so all are left out."
+     },
+     {
+      "id": "h2",
+      "statement": "The 30-second cut will convert better than the 15-second cut.",
+      "source": {
+       "docId": "np-brief-6a",
+       "quote": "We think the 30-second cut converts better than the 15."
+      },
+      "variable": "length",
+      "armA": {
+       "label": "the 30-second cut",
+       "adIds": [
+        "NP-01",
+        "NP-02",
+        "NP-05",
+        "NP-06"
+       ]
+      },
+      "armB": {
+       "label": "the 15-second cut",
+       "adIds": [
+        "NP-03",
+        "NP-04",
+        "NP-07",
+        "NP-08"
+       ]
+      },
+      "mappingNote": "The brief gives paired 30s and 15s cuts of the same four scripts, with the same open, end card and offer. NP-09 to NP-12 are also 30s but were built for the opening and angle tests, so they are excluded. NP-13 (45s, carried over) is excluded too."
+     },
+     {
+      "id": "h3",
+      "statement": "Opening on a \"Clinically proven to regrow hair\" claim card will beat opening on the product in Maya's hand.",
+      "source": {
+       "docId": "np-brief-6b",
+       "quote": "Hypothesis: opening on a claim card that reads \"Clinically proven to regrow hair\" will beat opening on the product in Maya's hand."
+      },
+      "variable": "open",
+      "armA": {
+       "label": "the claim card open",
+       "adIds": [
+        "NP-09"
+       ]
+      },
+      "armB": {
+       "label": "the product-in-hand open",
+       "adIds": [
+        "NP-10"
+       ]
+      },
+      "mappingNote": "The brief names one ad per side, and the two are identical after second three with the same flight. Each side is a single ad, so the read is thin. The talking-head Maya ads NP-01 and NP-03 belong to the concept and length tests and are not used as a third arm."
+     },
+     {
+      "id": "h4",
+      "statement": "A price anchor (\"less than a dollar a day\") will beat a convenience angle (\"shows up at your door\").",
+      "source": {
+       "docId": "np-brief-6b",
+       "quote": "Hypothesis: a price anchor (\"less than a dollar a day\") will beat convenience (\"shows up at your door\")."
+      },
+      "variable": "angle",
+      "armA": {
+       "label": "the price anchor",
+       "adIds": [
+        "NP-11"
+       ]
+      },
+      "armB": {
+       "label": "the convenience angle",
+       "adIds": [
+        "NP-12"
+       ]
+      },
+      "mappingNote": "The brief names the ads. However, NP-11 slipped and ran Nov 23 to Dec 2, almost entirely during the BFCM 30%-off promo. NP-12 ran Nov 9 to 22 with no promo. The two flights never overlap, so this comparison is heavily confounded by timing and the offer."
+     }
+    ],
+    "facts": [
+     {
+      "id": "f1",
+      "kind": "constraint",
+      "summary": "No before/after imagery under platform policy, and legal confirmed it is still off the table.",
+      "source": {
+       "docId": "np-brief-6a",
+       "quote": "No before/after imagery (platform policy)."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [],
+      "why": "Rules out a common hair-loss proof format for any new concept."
+     },
+     {
+      "id": "f2",
+      "kind": "constraint",
+      "summary": "Every ad needs an end card with the price and \"cancel anytime\", and captions must be on.",
+      "source": {
+       "docId": "np-brief-6a",
+       "quote": "End card with price and \"cancel anytime\". Captions on."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [],
+      "why": "These are standing mandatories every next-round script must carry."
+     },
+     {
+      "id": "f3",
+      "kind": "constraint",
+      "summary": "\"Clinically proven\" must be pulled from all new creative until the substantiation file is refreshed (expected Q1, no date). Ads already live can run through end of November. \"Dermatologist recommended\" is fine, as is quoting the study with the exact stat and footnote. Priya chose to leave NP-09 running for the read.",
+      "source": {
+       "docId": "np-call-1118",
+       "quote": "Pull \"clinically proven\" from all new creative until the substantiation file is refreshed."
+      },
+      "window": null,
+      "adIds": [
+       "NP-09"
+      ],
+      "hypothesisIds": [
+       "h3"
+      ],
+      "why": "Even if the claim card open wins, it cannot be reused as written; a next-round proof open would need \"dermatologist recommended\" or the footnoted study stat."
+     },
+     {
+      "id": "f4",
+      "kind": "request",
+      "summary": "CEO Tom loves the founder story ad and wants two or three more like it next round. Priya says this is Tom's ask, and nobody has looked at its numbers.",
+      "source": {
+       "docId": "np-call-1112",
+       "quote": "Priya: Tom (CEO) \"loves the founder story ad\" and wants \"two or three more like it\" next round."
+      },
+      "window": null,
+      "adIds": [
+       "NP-13"
+      ],
+      "hypothesisIds": [],
+      "why": "This is a top-down ask with no performance basis, so NP-13's actual numbers should be checked before committing slots to it."
+     },
+     {
+      "id": "f5",
+      "kind": "request",
+      "summary": "Scalp Serum launches as an add-on on Jan 5, and the client wants two concepts ready for the first January round. Samples ship to the agency the week of Dec 7.",
+      "source": {
+       "docId": "np-call-1112",
+       "quote": "January: they are launching Scalp Serum as an add-on on Jan 5."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [],
+      "why": "This adds a new product to the next brief and sets a production timeline."
+     },
+     {
+      "id": "f6",
+      "kind": "context_event",
+      "summary": "A BFCM sitewide offer of 30% off the first three months ran from Nov 24 to Dec 1, with a landing page banner. The CPA target was not changed for the promo period.",
+      "source": {
+       "docId": "np-call-1120",
+       "quote": "Sitewide offer: 30% off the first three months. Starts Tue Nov 24, ends Tue Dec 1."
+      },
+      "window": {
+       "start": "2026-11-24",
+       "end": "2026-12-01"
+      },
+      "adIds": [],
+      "hypothesisIds": [
+       "h4"
+      ],
+      "why": "Ads running that week (NP-11, NP-13) will look better than ads that ran earlier, which inflates NP-11 against NP-12."
+     },
+     {
+      "id": "f7",
+      "kind": "context_event",
+      "summary": "The price-anchor cut NP-11 slipped in post and went live Nov 23, while NP-12 ran from Nov 9. The main eight cuts came down Nov 22.",
+      "source": {
+       "docId": "np-call-1120",
+       "quote": "Told her the price-anchor cut (NP-11) slipped in post. It goes live Mon Nov 23."
+      },
+      "window": {
+       "start": "2026-11-23",
+       "end": "2026-12-02"
+      },
+      "adIds": [
+       "NP-11",
+       "NP-12"
+      ],
+      "hypothesisIds": [
+       "h4"
+      ],
+      "why": "The angle test's two arms ran in non-overlapping windows, so any winner is not a clean read."
+     },
+     {
+      "id": "f8",
+      "kind": "request",
+      "summary": "Priya wants the agency's read on what to carry into December by Dec 4.",
+      "source": {
+       "docId": "np-call-1120",
+       "quote": "She wants our read on what to carry into December by Dec 4."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h1",
+       "h2",
+       "h3",
+       "h4"
+      ],
+      "why": "This sets the deadline for interpreting the round's results."
+     }
+    ]
+   },
+   {
+    "hypotheses": [
+     {
+      "id": "h1",
+      "statement": "Customer testimonials, with a customer talking about their own hairline, will beat Dr. Patel explaining how the treatment works.",
+      "source": {
+       "docId": "np-brief-6a",
+       "quote": "Our bet is that a customer talking about their own hairline will beat Dr. Patel explaining how the treatment works."
+      },
+      "variable": "concept",
+      "armA": {
+       "label": "customer testimonials",
+       "adIds": [
+        "NP-01",
+        "NP-02",
+        "NP-03",
+        "NP-04"
+       ]
+      },
+      "armB": {
+       "label": "Dr. Patel explainers",
+       "adIds": [
+        "NP-05",
+        "NP-06",
+        "NP-07",
+        "NP-08"
+       ]
+      },
+      "mappingNote": "The brief names all eight cuts, each with a 30s and a 15s version, so length is balanced across sides. NP-09 to NP-12 are also Maya testimonials but were built for the brief B tests, and NP-13 is a carryover, so all were left out."
+     },
+     {
+      "id": "h2",
+      "statement": "The 30-second cut will convert better than the 15-second cut.",
+      "source": {
+       "docId": "np-brief-6a",
+       "quote": "We think the 30-second cut converts better than the 15."
+      },
+      "variable": "length",
+      "armA": {
+       "label": "the 30-second cut",
+       "adIds": [
+        "NP-01",
+        "NP-02",
+        "NP-05",
+        "NP-06"
+       ]
+      },
+      "armB": {
+       "label": "the 15-second cut",
+       "adIds": [
+        "NP-03",
+        "NP-04",
+        "NP-07",
+        "NP-08"
+       ]
+      },
+      "mappingNote": "The brief names the 30s and 15s cut of each of the four scripts, so the two sides are matched script for script. The brief B ads are also 30s but were left out because they belong to other tests, and NP-13 (45s carryover) was left out too."
+     },
+     {
+      "id": "h3",
+      "statement": "Opening on a \"Clinically proven to regrow hair\" claim card will beat opening on the product in Maya's hand.",
+      "source": {
+       "docId": "np-brief-6b",
+       "quote": "Hypothesis: opening on a claim card that reads \"Clinically proven to regrow hair\" will beat opening on the product in Maya's hand."
+      },
+      "variable": "open",
+      "armA": {
+       "label": "the claim card open",
+       "adIds": [
+        "NP-09"
+       ]
+      },
+      "armB": {
+       "label": "the product-in-hand open",
+       "adIds": [
+        "NP-10"
+       ]
+      },
+      "mappingNote": "The brief names both ads, and they are identical after second three and share the same flight. There is one ad per side, so the read is thin."
+     },
+     {
+      "id": "h4",
+      "statement": "A price anchor (\"less than a dollar a day\") will beat a convenience angle (\"shows up at your door\").",
+      "source": {
+       "docId": "np-brief-6b",
+       "quote": "Hypothesis: a price anchor (\"less than a dollar a day\") will beat convenience (\"shows up at your door\")."
+      },
+      "variable": "angle",
+      "armA": {
+       "label": "the price anchor",
+       "adIds": [
+        "NP-11"
+       ]
+      },
+      "armB": {
+       "label": "the convenience angle",
+       "adIds": [
+        "NP-12"
+       ]
+      },
+      "mappingNote": "The brief names both ads. The flights do not overlap: NP-11 slipped and ran Nov 23 to Dec 2, during the BFCM promo, while NP-12 ran Nov 9 to 22 before it. This makes it doubtful the comparison is like for like."
+     }
+    ],
+    "facts": [
+     {
+      "id": "f1",
+      "kind": "constraint",
+      "summary": "\"Clinically proven\" is pulled from all new creative until the substantiation file is refreshed, expected sometime in Q1 with no committed date. Ads already live could run through the end of November. \"Dermatologist recommended\" is still allowed, as is quoting the study with the exact stat and footnote.",
+      "source": {
+       "docId": "np-call-1118",
+       "quote": "Pull \"clinically proven\" from all new creative until the substantiation file is refreshed."
+      },
+      "window": null,
+      "adIds": [
+       "NP-09"
+      ],
+      "hypothesisIds": [
+       "h3"
+      ],
+      "why": "Even if the claim card open wins, it cannot be reused as written, so the next round needs a proof-first open built on \"dermatologist recommended\" or the footnoted study stat."
+     },
+     {
+      "id": "f2",
+      "kind": "constraint",
+      "summary": "Before/after imagery remains off the table under platform policy.",
+      "source": {
+       "docId": "np-call-1118",
+       "quote": "Before/after still off the table, same as before."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [],
+      "why": "Proof-led concepts for the next round have to show results without before/after visuals."
+     },
+     {
+      "id": "f3",
+      "kind": "constraint",
+      "summary": "Mandatories: an end card with the price and \"cancel anytime\", and captions on.",
+      "source": {
+       "docId": "np-brief-6a",
+       "quote": "End card with price and \"cancel anytime\". Captions on."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [],
+      "why": "Every new cut, including any shorter versions, must carry these elements."
+     },
+     {
+      "id": "f4",
+      "kind": "context_event",
+      "summary": "A BFCM sitewide offer of 30% off the first three months ran Nov 24 to Dec 1, with a landing page banner. The CPA target was not changed for the promo, and Priya acknowledged that everything looks better that week.",
+      "source": {
+       "docId": "np-call-1120",
+       "quote": "Sitewide offer: 30% off the first three months. Starts Tue Nov 24, ends Tue Dec 1."
+      },
+      "window": {
+       "start": "2026-11-24",
+       "end": "2026-12-01"
+      },
+      "adIds": [
+       "NP-11"
+      ],
+      "hypothesisIds": [
+       "h4"
+      ],
+      "why": "NP-11 (and the NP-13 carryover) ran mostly during the promo while their comparison ads did not, which could inflate their results."
+     },
+     {
+      "id": "f5",
+      "kind": "context_event",
+      "summary": "The price-anchor cut NP-11 slipped in post and went live Nov 23 instead of Nov 9. NP-12 ran from Nov 9 and came down Nov 22, so the two never ran together.",
+      "source": {
+       "docId": "np-call-1120",
+       "quote": "Told her the price-anchor cut (NP-11) slipped in post. It goes live Mon Nov 23."
+      },
+      "window": {
+       "start": "2026-11-23",
+       "end": "2026-12-02"
+      },
+      "adIds": [
+       "NP-11",
+       "NP-12"
+      ],
+      "hypothesisIds": [
+       "h4"
+      ],
+      "why": "The angle test compares different weeks, so it may need a rerun with overlapping flights before any conclusion is drawn."
+     },
+     {
+      "id": "f6",
+      "kind": "request",
+      "summary": "The CEO Tom loves the founder story ad and wants two or three more like it next round. This is Tom's ask, not Priya's, and no one has looked at the ad's numbers.",
+      "source": {
+       "docId": "np-call-1112",
+       "quote": "Tom (CEO) \"loves the founder story ad\" and wants \"two or three more like it\" next round."
+      },
+      "window": null,
+      "adIds": [
+       "NP-13"
+      ],
+      "hypothesisIds": [],
+      "why": "NP-13's results should be checked before committing next-round slots to more founder stories."
+     },
+     {
+      "id": "f7",
+      "kind": "request",
+      "summary": "Scalp Serum launches as an add-on on Jan 5, and the client wants two concepts ready for the first January round. Samples ship to the agency the week of Dec 7.",
+      "source": {
+       "docId": "np-call-1112",
+       "quote": "they are launching Scalp Serum as an add-on on Jan 5. Wants two concepts ready for the first January round."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [],
+      "why": "Next round's planning must reserve capacity for two new-product concepts on a tight timeline."
+     },
+     {
+      "id": "f8",
+      "kind": "request",
+      "summary": "Priya wants the agency's read on what to carry into December by Dec 4.",
+      "source": {
+       "docId": "np-call-1120",
+       "quote": "She wants our read on what to carry into December by Dec 4."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h1",
+       "h2",
+       "h3",
+       "h4"
+      ],
+      "why": "The test reads are due quickly and should account for the promo and flight-timing caveats."
+     },
+     {
+      "id": "f9",
+      "kind": "request",
+      "summary": "Priya asked for creator whitelisting for Maya, and it is now done.",
+      "source": {
+       "docId": "np-call-1118",
+       "quote": "Marcus: whitelisting for Maya is done."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h1"
+      ],
+      "why": "Maya's content can now run through her own handle, which opens new formats for customer-led creative."
+     }
+    ]
+   },
+   {
+    "hypotheses": [
+     {
+      "id": "h1",
+      "statement": "Customers talking about their own hairline will beat Dr. Patel explaining how the treatment works.",
+      "source": {
+       "docId": "np-brief-6a",
+       "quote": "Our bet is that a customer talking about their own hairline will beat Dr. Patel explaining how the treatment works."
+      },
+      "variable": "concept",
+      "armA": {
+       "label": "customer testimonials",
+       "adIds": [
+        "NP-01",
+        "NP-02",
+        "NP-03",
+        "NP-04"
+       ]
+      },
+      "armB": {
+       "label": "Dr. Patel explainers",
+       "adIds": [
+        "NP-05",
+        "NP-06",
+        "NP-07",
+        "NP-08"
+       ]
+      },
+      "mappingNote": "The brief lists these ads by name. Each side has two scripts cut at both 30s and 15s, so length is balanced. NP-09 to NP-12 are Maya testimonials built for the brief B tests and are left out. NP-13 is the October carry-over and is also left out."
+     },
+     {
+      "id": "h2",
+      "statement": "The 30-second cut will convert better than the 15-second cut.",
+      "source": {
+       "docId": "np-brief-6a",
+       "quote": "We think the 30-second cut converts better than the 15."
+      },
+      "variable": "length",
+      "armA": {
+       "label": "the 30-second cut",
+       "adIds": [
+        "NP-01",
+        "NP-02",
+        "NP-05",
+        "NP-06"
+       ]
+      },
+      "armB": {
+       "label": "the 15-second cut",
+       "adIds": [
+        "NP-03",
+        "NP-04",
+        "NP-07",
+        "NP-08"
+       ]
+      },
+      "mappingNote": "These are the four scripts the brief names, each cut at 30s and 15s, so they pair up exactly. The 30s ads from brief B (NP-09 to NP-12) and the 45s founder story (NP-13) are left out because they were not built for this test."
+     },
+     {
+      "id": "h3",
+      "statement": "Opening on a \"Clinically proven to regrow hair\" claim card will beat opening on the product in Maya's hand.",
+      "source": {
+       "docId": "np-brief-6b",
+       "quote": "Hypothesis: opening on a claim card that reads \"Clinically proven to regrow hair\" will beat opening on the product in Maya's hand."
+      },
+      "variable": "open",
+      "armA": {
+       "label": "the claim card open",
+       "adIds": [
+        "NP-09"
+       ]
+      },
+      "armB": {
+       "label": "the product-in-hand open",
+       "adIds": [
+        "NP-10"
+       ]
+      },
+      "mappingNote": "The brief names these ads, and everything after the first three seconds is identical. NP-01 shares Maya's script but has a talking-head open and belongs to brief A, so it is left out. Each side is a single ad, so the read is thin."
+     },
+     {
+      "id": "h4",
+      "statement": "A price anchor (\"less than a dollar a day\") will beat a convenience angle (\"shows up at your door\").",
+      "source": {
+       "docId": "np-brief-6b",
+       "quote": "Hypothesis: a price anchor (\"less than a dollar a day\") will beat convenience (\"shows up at your door\")."
+      },
+      "variable": "angle",
+      "armA": {
+       "label": "the price anchor",
+       "adIds": [
+        "NP-11"
+       ]
+      },
+      "armB": {
+       "label": "the convenience angle",
+       "adIds": [
+        "NP-12"
+       ]
+      },
+      "mappingNote": "The brief names these ads. Their flights do not overlap: NP-11 slipped and ran Nov 23 to Dec 2, almost entirely inside the 30%-off BFCM promo, while NP-12 ran Nov 9 to 22. Any comparison between them is confounded by timing and the promo."
+     }
+    ],
+    "facts": [
+     {
+      "id": "f1",
+      "kind": "constraint",
+      "summary": "\"Clinically proven\" must be pulled from all new creative until the substantiation file is refreshed, expected sometime in Q1 with no firm date. Live ads may run through end of November. Permitted alternatives are \"Dermatologist recommended\" or quoting the study with the exact stat and footnote.",
+      "source": {
+       "docId": "np-call-1118",
+       "quote": "Pull \"clinically proven\" from all new creative until the substantiation file is refreshed."
+      },
+      "window": null,
+      "adIds": [
+       "NP-09"
+      ],
+      "hypothesisIds": [
+       "h3"
+      ],
+      "why": "Even if the claim card open wins, it cannot be reused as written, so a winning hook would need rebuilding around permitted proof language."
+     },
+     {
+      "id": "f2",
+      "kind": "constraint",
+      "summary": "No before/after imagery, per platform policy; legal confirmed this is still off the table.",
+      "source": {
+       "docId": "np-brief-6a",
+       "quote": "No before/after imagery (platform policy)."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [],
+      "why": "This rules out the most obvious proof visual for hair regrowth in any new concept."
+     },
+     {
+      "id": "f3",
+      "kind": "context_event",
+      "summary": "A sitewide BFCM offer of 30% off the first three months ran Nov 24 to Dec 1, with a landing page banner. The CPA target was not changed for the promo period, and the client expects everything to look better that week.",
+      "source": {
+       "docId": "np-call-1120",
+       "quote": "Sitewide offer: 30% off the first three months. Starts Tue Nov 24, ends Tue Dec 1."
+      },
+      "window": {
+       "start": "2026-11-24",
+       "end": "2026-12-01"
+      },
+      "adIds": [],
+      "hypothesisIds": [
+       "h4"
+      ],
+      "why": "NP-11 and the founder story ran through the promo while the other ads did not, which inflates their results relative to the rest."
+     },
+     {
+      "id": "f4",
+      "kind": "context_event",
+      "summary": "The price-anchor cut NP-11 slipped in post and went live Nov 23 instead of Nov 9, after its comparison ad NP-12 had already stopped.",
+      "source": {
+       "docId": "np-call-1120",
+       "quote": "Told her the price-anchor cut (NP-11) slipped in post. It goes live Mon Nov 23."
+      },
+      "window": {
+       "start": "2026-11-23",
+       "end": "2026-12-02"
+      },
+      "adIds": [
+       "NP-11",
+       "NP-12"
+      ],
+      "hypothesisIds": [
+       "h4"
+      ],
+      "why": "The angle test arms never ran at the same time, so the result may need a clean rerun before anyone acts on it."
+     },
+     {
+      "id": "f5",
+      "kind": "request",
+      "summary": "The CEO, Tom, loves the founder story ad and wants two or three more like it next round. Priya says this is Tom's ask, not hers, and she has not looked at its numbers.",
+      "source": {
+       "docId": "np-call-1112",
+       "quote": "Tom (CEO) \"loves the founder story ad\" and wants \"two or three more like it\" next round."
+      },
+      "window": null,
+      "adIds": [
+       "NP-13"
+      ],
+      "hypothesisIds": [],
+      "why": "Founder story concepts are expected next round, so NP-13's actual performance, including its promo-period lift, should be checked before committing budget."
+     },
+     {
+      "id": "f6",
+      "kind": "request",
+      "summary": "Scalp Serum launches as an add-on on Jan 5, and the client wants two concepts ready for the first January round. Samples ship to the agency the week of Dec 7; there are no assets yet.",
+      "source": {
+       "docId": "np-call-1112",
+       "quote": "January: they are launching Scalp Serum as an add-on on Jan 5."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [],
+      "why": "Two new product concepts must be planned on a tight timeline alongside the core round."
+     },
+     {
+      "id": "f7",
+      "kind": "request",
+      "summary": "Priya wants the agency's read on what to carry into December by Dec 4.",
+      "source": {
+       "docId": "np-call-1120",
+       "quote": "She wants our read on what to carry into December by Dec 4."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h1",
+       "h2",
+       "h3",
+       "h4"
+      ],
+      "why": "Recommendations from this round's tests are due almost immediately after the round ends."
+     },
+     {
+      "id": "f8",
+      "kind": "constraint",
+      "summary": "Every ad must end on an end card showing the price and \"cancel anytime\", and captions must be on.",
+      "source": {
+       "docId": "np-brief-6a",
+       "quote": "End card with price and \"cancel anytime\". Captions on."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [],
+      "why": "These are standing mandatories for every new cut."
+     },
+     {
+      "id": "f9",
+      "kind": "request",
+      "summary": "Priya asked for creator whitelisting for Maya, and it is now done.",
+      "source": {
+       "docId": "np-call-1118",
+       "quote": "Marcus: whitelisting for Maya is done."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h1"
+      ],
+      "why": "Maya's testimonials can now run from her own handle next round, which opens a new delivery option for customer creative."
+     }
+    ]
+   }
+  ]
+ },
+ "daily-crunch": {
+  "model": "claude-opus-5-5",
+  "ranAt": "2026-12-05",
+  "extractions": [
+   {
+    "hypotheses": [
+     {
+      "id": "h1",
+      "statement": "A taste-test reaction open beats putting the macros on screen.",
+      "source": {
+       "docId": "dc-brief-r3",
+       "quote": "Does a taste-test reaction beat putting the macros on screen? Our money is on the taste test."
+      },
+      "variable": "open",
+      "armA": {
+       "label": "the taste-test reaction",
+       "adIds": [
+        "DC-01"
+       ]
+      },
+      "armB": {
+       "label": "macros on screen",
+       "adIds": [
+        "DC-02"
+       ]
+      },
+      "mappingNote": "The brief names both ads, which are matched on Jo, 15s and the 'protein without the chalk' angle. Both ran on the small test budget while everything else got full budget, so compare them only with each other."
+     },
+     {
+      "id": "h2",
+      "statement": "Jo beats Sam as the lead face for Q1.",
+      "source": {
+       "docId": "dc-brief-r3",
+       "quote": "Jo or Sam as the lead face for Q1? We think Jo."
+      },
+      "variable": "creator",
+      "armA": {
+       "label": "Jo",
+       "adIds": [
+        "DC-03",
+        "DC-05"
+       ]
+      },
+      "armB": {
+       "label": "Sam",
+       "adIds": [
+        "DC-04",
+        "DC-06"
+       ]
+      },
+      "mappingNote": "The brief lists no ads for this test. I used the four ads where both creators shot the same opens and angle: gym bag and desk slump. DC-01 and DC-02 are left out because they were built for test A, ran on a smaller budget and use a different angle. Creator is fully confounded with length (Jo 15s, Sam 30s), so a win cannot be separated from cut length."
+     },
+     {
+      "id": "h3",
+      "statement": "The 'what's in my gym bag' open beats the '3pm desk slump' open.",
+      "source": {
+       "docId": "dc-brief-r3",
+       "quote": "\"What's in my gym bag\" against \"3pm desk slump\". Our bet is gym bag."
+      },
+      "variable": "open",
+      "armA": {
+       "label": "the gym bag open",
+       "adIds": [
+        "DC-03",
+        "DC-04"
+       ]
+      },
+      "armB": {
+       "label": "the desk slump open",
+       "adIds": [
+        "DC-05",
+        "DC-06"
+       ]
+      },
+      "mappingNote": "The brief names these ads. Each side has one Jo 15s cut and one Sam 30s cut, so creator and length are balanced across the two sides."
+     },
+     {
+      "id": "h4",
+      "statement": "A head-to-head comparison with a named competitor beats ingredient transparency in motion graphics with no creator.",
+      "source": {
+       "docId": "dc-brief-r3",
+       "quote": "Head-to-head comparison against ingredient transparency. We expect comparison to win."
+      },
+      "variable": "angle",
+      "armA": {
+       "label": "the competitor comparison",
+       "adIds": [
+        "DC-07"
+       ]
+      },
+      "armB": {
+       "label": "ingredient transparency",
+       "adIds": [
+        "DC-08"
+       ]
+      },
+      "mappingNote": "The brief names both ads. They share the wrapper tear-open, a voiceover, 20s length and the motion graphics format. DC-09 was carried over from Round 2 and sits in no test."
+     }
+    ],
+    "facts": [
+     {
+      "id": "f1",
+      "kind": "request",
+      "summary": "From late January Jules wants a 'now at Target' end card on whatever is working, ahead of the Feb 1 Target launch. It must not appear before then, because the buyer asked them to hold the announcement.",
+      "source": {
+       "docId": "dc-call-1117",
+       "quote": "From late January she wants a \"now at Target\" end card on whatever is working."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [],
+      "why": "January ads that run into late January need an end-card version, and earlier flights must not carry it."
+     },
+     {
+      "id": "f2",
+      "kind": "context_event",
+      "summary": "The variety pack sold out Sat Nov 28 and was back in stock Mon Nov 30 evening. The landing page switched to a waitlist from Nov 28 to Nov 30 while all ads kept running.",
+      "source": {
+       "docId": "dc-call-1201",
+       "quote": "variety pack sold out Sat Nov 28, back in stock Mon Nov 30 evening."
+      },
+      "window": {
+       "start": "2026-11-28",
+       "end": "2026-11-30"
+      },
+      "adIds": [],
+      "hypothesisIds": [
+       "h1",
+       "h2",
+       "h3",
+       "h4"
+      ],
+      "why": "Purchases on those three days were suppressed for every ad, so cost per purchase across the round reads worse than the creative deserves."
+     },
+     {
+      "id": "f3",
+      "kind": "constraint",
+      "summary": "Counsel says competitors must not be named in paid ads. 'The leading protein bar' or a blurred wrapper is acceptable. DC-07 names Quest and may finish the round, but nothing new can use the name.",
+      "source": {
+       "docId": "dc-call-1201",
+       "quote": "Avery: do not name competitors in paid."
+      },
+      "window": null,
+      "adIds": [
+       "DC-07"
+      ],
+      "hypothesisIds": [
+       "h4"
+      ],
+      "why": "Even if comparison wins, the next round can only make unnamed comparisons, which may not perform like the named version."
+     },
+     {
+      "id": "f4",
+      "kind": "request",
+      "summary": "Jules wants a January plan by Friday, with the same budget and ten ads.",
+      "source": {
+       "docId": "dc-call-1201",
+       "quote": "Budget is the same, ten ads."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [],
+      "why": "This sets the size of the next round."
+     },
+     {
+      "id": "f5",
+      "kind": "request",
+      "summary": "Jules still wants a clear answer on whether to build Q1 around Jo or Sam.",
+      "source": {
+       "docId": "dc-call-1201",
+       "quote": "She still wants an answer on Jo vs Sam."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h2"
+      ],
+      "why": "The creator read is confounded with length, so the next round may need a clean test to give her that answer."
+     },
+     {
+      "id": "f6",
+      "kind": "belief",
+      "summary": "The team holds that the bar sells when someone eats it on camera.",
+      "source": {
+       "docId": "dc-brief-r3",
+       "quote": "We know the bar sells when someone eats it on camera."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h1"
+      ],
+      "why": "This belief shapes the taste-test bet and should be checked against the results rather than assumed."
+     },
+     {
+      "id": "f7",
+      "kind": "belief",
+      "summary": "The team favours Jo because she has the stronger hook rate on organic.",
+      "source": {
+       "docId": "dc-brief-r3",
+       "quote": "She has the stronger hook rate on organic."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h2"
+      ],
+      "why": "An organic hook rate may not carry over to paid cost per purchase."
+     },
+     {
+      "id": "f8",
+      "kind": "belief",
+      "summary": "The team expects comparison to win because people already know the other bar.",
+      "source": {
+       "docId": "dc-brief-r3",
+       "quote": "People already know the other bar."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h4"
+      ],
+      "why": "That familiarity relied on naming the competitor, which is now banned."
+     }
+    ]
+   },
+   {
+    "hypotheses": [
+     {
+      "id": "h1",
+      "statement": "A taste-test reaction open beats putting the macros on screen, with Jo, 15s and the same 'protein without the chalk' line held constant.",
+      "source": {
+       "docId": "dc-brief-r3",
+       "quote": "Does a taste-test reaction beat putting the macros on screen? Our money is on the taste test."
+      },
+      "variable": "open",
+      "armA": {
+       "label": "the taste-test reaction",
+       "adIds": [
+        "DC-01"
+       ]
+      },
+      "armB": {
+       "label": "macros on screen",
+       "adIds": [
+        "DC-02"
+       ]
+      },
+      "mappingNote": "The brief names the ads directly: DC-01 against DC-02. Both ran on the small test budget while everything else got full budget, so expect thin data and do not compare them directly with other ads."
+     },
+     {
+      "id": "h2",
+      "statement": "Jo beats Sam as the lead creator face for Q1.",
+      "source": {
+       "docId": "dc-brief-r3",
+       "quote": "Jo or Sam as the lead face for Q1? We think Jo."
+      },
+      "variable": "creator",
+      "armA": {
+       "label": "Jo",
+       "adIds": [
+        "DC-03",
+        "DC-05"
+       ]
+      },
+      "armB": {
+       "label": "Sam",
+       "adIds": [
+        "DC-04",
+        "DC-06"
+       ]
+      },
+      "mappingNote": "I used the matched pairs where both creators shot the same opens and angle: gym bag and desk slump. I left out DC-01 and DC-02 because they were built for test A, ran on the small budget and have no Sam counterpart. Creator is confounded with length: all Jo cuts are 15s and all Sam cuts are 30s, so this test cannot separate the two."
+     },
+     {
+      "id": "h3",
+      "statement": "The 'what's in my gym bag' open beats the '3pm desk slump' open.",
+      "source": {
+       "docId": "dc-brief-r3",
+       "quote": "\"What's in my gym bag\" against \"3pm desk slump\". Our bet is gym bag."
+      },
+      "variable": "open",
+      "armA": {
+       "label": "the gym bag open",
+       "adIds": [
+        "DC-03",
+        "DC-04"
+       ]
+      },
+      "armB": {
+       "label": "the desk slump open",
+       "adIds": [
+        "DC-05",
+        "DC-06"
+       ]
+      },
+      "mappingNote": "The brief names the ads. Each side has one Jo 15s cut and one Sam 30s cut, so creator and length are balanced across the two sides."
+     },
+     {
+      "id": "h4",
+      "statement": "A head-to-head comparison against a named competitor beats ingredient transparency in motion graphics with no creator.",
+      "source": {
+       "docId": "dc-brief-r3",
+       "quote": "Head-to-head comparison against ingredient transparency. We expect comparison to win."
+      },
+      "variable": "angle",
+      "armA": {
+       "label": "the competitor comparison",
+       "adIds": [
+        "DC-07"
+       ]
+      },
+      "armB": {
+       "label": "ingredient transparency",
+       "adIds": [
+        "DC-08"
+       ]
+      },
+      "mappingNote": "The brief names the ads. Both share the same wrapper tear-open at the top, the same 20s length and motion graphics format. DC-07 names Quest, which is now ruled out, so even if comparison wins it cannot be rerun as made."
+     }
+    ],
+    "facts": [
+     {
+      "id": "f1",
+      "kind": "constraint",
+      "summary": "Counsel says not to name competitors in paid ads. Saying 'the leading protein bar' or showing a blurred wrapper is acceptable. DC-07 can finish the round, but nothing new can use the name.",
+      "source": {
+       "docId": "dc-call-1201",
+       "quote": "Avery: do not name competitors in paid."
+      },
+      "window": null,
+      "adIds": [
+       "DC-07"
+      ],
+      "hypothesisIds": [
+       "h4"
+      ],
+      "why": "Any follow-up on the comparison angle has to use an unnamed or blurred competitor, which may perform differently from the named version that was tested."
+     },
+     {
+      "id": "f2",
+      "kind": "context_event",
+      "summary": "The variety pack sold out on Sat Nov 28 and was back in stock on the evening of Mon Nov 30. A waitlist page replaced the purchase page for those days while all ads kept running.",
+      "source": {
+       "docId": "dc-call-1201",
+       "quote": "variety pack sold out Sat Nov 28, back in stock Mon Nov 30 evening. Waitlist page was up Nov 28 to Nov 30."
+      },
+      "window": {
+       "start": "2026-11-28",
+       "end": "2026-11-30"
+      },
+      "adIds": [],
+      "hypothesisIds": [
+       "h1",
+       "h2",
+       "h3",
+       "h4"
+      ],
+      "why": "Purchases were suppressed across every ad for three days, so cost per purchase in that window should be discounted or excluded."
+     },
+     {
+      "id": "f3",
+      "kind": "request",
+      "summary": "From late January Jules wants a 'now at Target' end card on whatever ads are working, ahead of the Feb 1 Target launch. It must not appear before then, because the buyer asked them to hold the announcement.",
+      "source": {
+       "docId": "dc-call-1117",
+       "quote": "From late January she wants a \"now at Target\" end card on whatever is working."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [],
+      "why": "The January winners need an end card version timed for late January and no earlier."
+     },
+     {
+      "id": "f4",
+      "kind": "request",
+      "summary": "Jules wants a January plan at the same budget, with ten ads.",
+      "source": {
+       "docId": "dc-call-1201",
+       "quote": "Budget is the same, ten ads."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [],
+      "why": "This sets the size of the next round."
+     },
+     {
+      "id": "f5",
+      "kind": "request",
+      "summary": "Jules still wants a clear answer on whether Jo or Sam should lead Q1.",
+      "source": {
+       "docId": "dc-call-1201",
+       "quote": "She still wants an answer on Jo vs Sam."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h2"
+      ],
+      "why": "The creator test is confounded with length, so the next round may need a clean Jo versus Sam comparison at the same length."
+     },
+     {
+      "id": "f6",
+      "kind": "belief",
+      "summary": "The team holds that the bar sells when someone eats it on camera.",
+      "source": {
+       "docId": "dc-brief-r3",
+       "quote": "We know the bar sells when someone eats it on camera."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h1"
+      ],
+      "why": "This belief drives the bet on the taste-test open and is stated without supporting data in the notes."
+     },
+     {
+      "id": "f7",
+      "kind": "belief",
+      "summary": "The team favours Jo because she has the stronger hook rate on organic posts.",
+      "source": {
+       "docId": "dc-brief-r3",
+       "quote": "She has the stronger hook rate on organic."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h2"
+      ],
+      "why": "Organic hook rate may not carry over to paid cost per purchase."
+     },
+     {
+      "id": "f8",
+      "kind": "belief",
+      "summary": "The team expects the comparison angle to win because people already know the other bar.",
+      "source": {
+       "docId": "dc-brief-r3",
+       "quote": "People already know the other bar."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h4"
+      ],
+      "why": "If that familiarity depends on naming the competitor, the now-required unnamed version may lose the advantage."
+     }
+    ]
+   },
+   {
+    "hypotheses": [
+     {
+      "id": "h1",
+      "statement": "A taste-test reaction open will beat putting the macros on screen.",
+      "source": {
+       "docId": "dc-brief-r3",
+       "quote": "Does a taste-test reaction beat putting the macros on screen? Our money is on the taste test."
+      },
+      "variable": "open",
+      "armA": {
+       "label": "the taste-test reaction",
+       "adIds": [
+        "DC-01"
+       ]
+      },
+      "armB": {
+       "label": "macros on screen",
+       "adIds": [
+        "DC-02"
+       ]
+      },
+      "mappingNote": "The brief names DC-01 and DC-02. Both use Jo, run 15s and carry the same angle. Both ran on the small test budget while every other ad got full budget, so their spend will be thin and they should not be compared with ads in the other tests."
+     },
+     {
+      "id": "h2",
+      "statement": "Jo will beat Sam as the lead face for Q1.",
+      "source": {
+       "docId": "dc-brief-r3",
+       "quote": "Jo or Sam as the lead face for Q1? We think Jo."
+      },
+      "variable": "creator",
+      "armA": {
+       "label": "Jo",
+       "adIds": [
+        "DC-03",
+        "DC-05"
+       ]
+      },
+      "armB": {
+       "label": "Sam",
+       "adIds": [
+        "DC-04",
+        "DC-06"
+       ]
+      },
+      "mappingNote": "I used the matched gym bag and desk slump pairs that both creators shot. DC-01 and DC-02 are left out because they were built for test A, use a different angle and ran on the small budget. Creator is fully confounded with length: every Jo cut is 15s and every Sam cut is 30s, so any gap could be down to length rather than the person."
+     },
+     {
+      "id": "h3",
+      "statement": "The \"what's in my gym bag\" open will beat the \"3pm desk slump\" open.",
+      "source": {
+       "docId": "dc-brief-r3",
+       "quote": "\"What's in my gym bag\" against \"3pm desk slump\". Our bet is gym bag."
+      },
+      "variable": "open",
+      "armA": {
+       "label": "the gym bag open",
+       "adIds": [
+        "DC-03",
+        "DC-04"
+       ]
+      },
+      "armB": {
+       "label": "the desk slump open",
+       "adIds": [
+        "DC-05",
+        "DC-06"
+       ]
+      },
+      "mappingNote": "The brief names all four ads. Each side has one Jo cut (15s) and one Sam cut (30s), so creator and length are balanced across the two sides."
+     },
+     {
+      "id": "h4",
+      "statement": "In motion graphics with no creator, a head-to-head comparison will beat ingredient transparency.",
+      "source": {
+       "docId": "dc-brief-r3",
+       "quote": "Head-to-head comparison against ingredient transparency. We expect comparison to win."
+      },
+      "variable": "angle",
+      "armA": {
+       "label": "the head-to-head comparison",
+       "adIds": [
+        "DC-07"
+       ]
+      },
+      "armB": {
+       "label": "ingredient transparency",
+       "adIds": [
+        "DC-08"
+       ]
+      },
+      "mappingNote": "The brief names DC-07 and DC-08. Both open on the same wrapper tear-open, use voiceover and run 20s. DC-07 names Quest, which is now ruled out, so even a win cannot be repeated in that form."
+     }
+    ],
+    "facts": [
+     {
+      "id": "f1",
+      "kind": "constraint",
+      "summary": "Paid ads cannot name competitors. Saying \"the leading protein bar\" or showing a blurred wrapper is acceptable. DC-07 may finish the round, but nothing new can use the Quest name.",
+      "source": {
+       "docId": "dc-call-1201",
+       "quote": "Avery: do not name competitors in paid."
+      },
+      "window": null,
+      "adIds": [
+       "DC-07"
+      ],
+      "hypothesisIds": [
+       "h4"
+      ],
+      "why": "If comparison wins, the next round has to rebuild it with an unnamed or blurred competitor."
+     },
+     {
+      "id": "f2",
+      "kind": "request",
+      "summary": "From late January, Jules wants a \"now at Target\" end card on whatever ads are working, ahead of the Feb 1 Target launch. It cannot appear before then, because the buyer asked them to hold the announcement.",
+      "source": {
+       "docId": "dc-call-1117",
+       "quote": "From late January she wants a \"now at Target\" end card on whatever is working."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [],
+      "why": "January ads need an end-card version timed for late January, and none can run earlier."
+     },
+     {
+      "id": "f3",
+      "kind": "context_event",
+      "summary": "The variety pack sold out on Nov 28 and came back in stock on the evening of Nov 30. During that time the landing page switched to a waitlist while ads kept running.",
+      "source": {
+       "docId": "dc-call-1201",
+       "quote": "variety pack sold out Sat Nov 28, back in stock Mon Nov 30 evening."
+      },
+      "window": {
+       "start": "2026-11-28",
+       "end": "2026-11-30"
+      },
+      "adIds": [],
+      "hypothesisIds": [
+       "h1",
+       "h2",
+       "h3",
+       "h4"
+      ],
+      "why": "Purchases from every ad would have dropped over those three days, so cost per purchase in that window should be discounted or excluded."
+     },
+     {
+      "id": "f4",
+      "kind": "request",
+      "summary": "Jules wants a January plan by Friday, on the same budget and with ten ads.",
+      "source": {
+       "docId": "dc-call-1201",
+       "quote": "Budget is the same, ten ads."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [],
+      "why": "The next round is capped at ten ads."
+     },
+     {
+      "id": "f5",
+      "kind": "request",
+      "summary": "Jules still wants a clear answer on whether Jo or Sam should be the lead creator for Q1.",
+      "source": {
+       "docId": "dc-call-1201",
+       "quote": "She still wants an answer on Jo vs Sam."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h2"
+      ],
+      "why": "The creator test is confounded with length, so the answer may need a cleaner follow-up test."
+     },
+     {
+      "id": "f6",
+      "kind": "belief",
+      "summary": "The team believes the bar sells when someone eats it on camera.",
+      "source": {
+       "docId": "dc-brief-r3",
+       "quote": "We know the bar sells when someone eats it on camera."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h1"
+      ],
+      "why": "This belief favours eating-on-camera creative and should be checked against the taste-test result."
+     }
+    ]
+   }
+  ]
+ },
+ "hush": {
+  "model": "claude-opus-5-5",
+  "ranAt": "2026-12-05",
+  "extractions": [
+   {
+    "hypotheses": [
+     {
+      "id": "h1",
+      "statement": "Creator unboxing beats the studio product demo.",
+      "source": {
+       "docId": "hs-brief-r1",
+       "quote": "We will take that as the bet: creator unboxing beats the studio product demo."
+      },
+      "variable": "concept",
+      "armA": {
+       "label": "creator unboxing",
+       "adIds": [
+        "HS-01"
+       ]
+      },
+      "armB": {
+       "label": "the studio product demo",
+       "adIds": [
+        "HS-02"
+       ]
+      },
+      "mappingNote": "The brief names HS-01 and HS-02 as the pair. Both use the better-sleep angle and a talking-head open, so they differ only in concept."
+     },
+     {
+      "id": "h2",
+      "statement": "The new-parent angle beats the light-sleeper angle.",
+      "source": {
+       "docId": "hs-brief-r1",
+       "quote": "Bet: the new-parent angle beats the light-sleeper angle."
+      },
+      "variable": "angle",
+      "armA": {
+       "label": "the new-parent angle",
+       "adIds": [
+        "HS-03"
+       ]
+      },
+      "armB": {
+       "label": "the light-sleeper angle",
+       "adIds": [
+        "HS-04"
+       ]
+      },
+      "mappingNote": "The brief names HS-03 and HS-04 as the pair. Both are creator testimonials with talking-head opens. HS-05 and HS-06 are also creator testimonials but were left out because they use the better-sleep angle and belong to the open test."
+     },
+     {
+      "id": "h3",
+      "statement": "Letting the device play in the first two seconds beats a silent text card open.",
+      "source": {
+       "docId": "hs-brief-r1",
+       "quote": "Bet: letting the device play in the first two seconds beats a silent text card."
+      },
+      "variable": "open",
+      "armA": {
+       "label": "the sound-on open",
+       "adIds": [
+        "HS-05"
+       ]
+      },
+      "armB": {
+       "label": "the silent text card",
+       "adIds": [
+        "HS-06"
+       ]
+      },
+      "mappingNote": "The brief names HS-05 and HS-06 as the pair. Both are creator testimonials on the better-sleep angle, so they differ only in the open."
+     }
+    ],
+    "facts": [
+     {
+      "id": "f1",
+      "kind": "constraint",
+      "summary": "No claims about babies sleeping through the night, and nothing that sounds pediatric; the client's insurer asked for this. Wording such as \"soothing\" and \"helps you wind down\" is allowed.",
+      "source": {
+       "docId": "hs-call-1113",
+       "quote": "No claims about babies sleeping through the night or anything that sounds pediatric."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h2"
+      ],
+      "why": "Any new-parent creative in the next round has to stay within soothing and wind-down language, which limits how that angle can be pushed."
+     },
+     {
+      "id": "f2",
+      "kind": "constraint",
+      "summary": "The device must not be shown in a crib. It may only be shown on a nightstand or shelf.",
+      "source": {
+       "docId": "hs-call-1113",
+       "quote": "Do not show the device in a crib. On a nightstand or shelf only."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h2"
+      ],
+      "why": "This sets the staging for every shot, especially in new-parent and demo creative."
+     },
+     {
+      "id": "f3",
+      "kind": "request",
+      "summary": "Maren wants a holiday gifting angle live by Dec 12, whatever Round 1 shows.",
+      "source": {
+       "docId": "hs-call-1113",
+       "quote": "Holiday gifting angle live by Dec 12. Maren wants it regardless of what Round 1 says."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [],
+      "why": "The next round has to include gifting creative on a fixed deadline, regardless of the test results."
+     },
+     {
+      "id": "f4",
+      "kind": "context_event",
+      "summary": "From launch until the fix on Nov 24, the pixel fired the purchase event twice. Ads Manager purchases for Nov 19 to 24 are overstated, possibly doubled, and cannot be restated. Shopify shows only 9 DTC orders in total for that period; numbers from Nov 25 are correct.",
+      "source": {
+       "docId": "hs-call-1125",
+       "quote": "The pixel was firing the purchase event twice on the thank-you page from launch until he fixed it on Tue Nov 24."
+      },
+      "window": {
+       "start": "2026-11-19",
+       "end": "2026-11-24"
+      },
+      "adIds": [],
+      "hypothesisIds": [
+       "h1",
+       "h2",
+       "h3"
+      ],
+      "why": "Six of the round's fourteen days have inflated purchase counts, so test readings should lean on Nov 25 onward or be treated as low confidence."
+     },
+     {
+      "id": "f5",
+      "kind": "belief",
+      "summary": "Maren believes unboxing won for their previous agency. The client never received a report, only a slide.",
+      "source": {
+       "docId": "hs-call-1113",
+       "quote": "Maren: \"they told us unboxing crushed.\""
+      },
+      "window": null,
+      "adIds": [
+       "HS-01"
+      ],
+      "hypothesisIds": [
+       "h1"
+      ],
+      "why": "The unboxing bet rests on an undocumented claim, so the strategist should not treat it as prior evidence."
+     },
+     {
+      "id": "f6",
+      "kind": "belief",
+      "summary": "Maren is certain the customer is new parents.",
+      "source": {
+       "docId": "hs-call-1113",
+       "quote": "Maren is certain the customer is new parents."
+      },
+      "window": null,
+      "adIds": [
+       "HS-03"
+      ],
+      "hypothesisIds": [
+       "h2"
+      ],
+      "why": "The founder's strong view may push for new-parent creative whatever the results show."
+     },
+     {
+      "id": "f7",
+      "kind": "belief",
+      "summary": "Theo thinks light sleepers and shift workers are a bigger audience than new parents. This disagreement with Maren is unresolved.",
+      "source": {
+       "docId": "hs-call-1113",
+       "quote": "Theo thinks light sleepers and shift workers are bigger and said so."
+      },
+      "window": null,
+      "adIds": [
+       "HS-04"
+      ],
+      "hypothesisIds": [
+       "h2"
+      ],
+      "why": "It raises shift workers as an untested audience and means the client is split on the angle question."
+     },
+     {
+      "id": "f8",
+      "kind": "belief",
+      "summary": "Maren has seen the dashboard and is excited about unboxing, likely based on the inflated purchase numbers from before the pixel fix.",
+      "source": {
+       "docId": "hs-call-1125",
+       "quote": "Maren has seen the dashboard and is \"excited about unboxing\"."
+      },
+      "window": null,
+      "adIds": [
+       "HS-01"
+      ],
+      "hypothesisIds": [
+       "h1"
+      ],
+      "why": "The client may already have drawn a conclusion from corrupted data, so the h1 reading needs careful explanation."
+     }
+    ]
+   },
+   {
+    "hypotheses": [
+     {
+      "id": "h1",
+      "statement": "Creator unboxing beats the studio product demo.",
+      "source": {
+       "docId": "hs-brief-r1",
+       "quote": "We will take that as the bet: creator unboxing beats the studio product demo."
+      },
+      "variable": "concept",
+      "armA": {
+       "label": "creator unboxing",
+       "adIds": [
+        "HS-01"
+       ]
+      },
+      "armB": {
+       "label": "the studio product demo",
+       "adIds": [
+        "HS-02"
+       ]
+      },
+      "mappingNote": "The brief names HS-01 and HS-02 as the pair. Both use the better sleep angle and a talking-head open, so only the concept differs."
+     },
+     {
+      "id": "h2",
+      "statement": "The new-parent angle beats the light-sleeper angle.",
+      "source": {
+       "docId": "hs-brief-r1",
+       "quote": "Bet: the new-parent angle beats the light-sleeper angle."
+      },
+      "variable": "angle",
+      "armA": {
+       "label": "the new-parent angle",
+       "adIds": [
+        "HS-03"
+       ]
+      },
+      "armB": {
+       "label": "the light-sleeper angle",
+       "adIds": [
+        "HS-04"
+       ]
+      },
+      "mappingNote": "The brief names HS-03 and HS-04. Both are creator testimonials with talking-head opens. HS-05 and HS-06 are also testimonials but were built for the open test and use the better sleep angle, so they are left out."
+     },
+     {
+      "id": "h3",
+      "statement": "Letting the device play in the first two seconds beats a silent text card open.",
+      "source": {
+       "docId": "hs-brief-r1",
+       "quote": "Bet: letting the device play in the first two seconds beats a silent text card."
+      },
+      "variable": "open",
+      "armA": {
+       "label": "the sound-on open",
+       "adIds": [
+        "HS-05"
+       ]
+      },
+      "armB": {
+       "label": "the silent text card open",
+       "adIds": [
+        "HS-06"
+       ]
+      },
+      "mappingNote": "The brief names HS-05 and HS-06. Both are better-sleep creator testimonials, so only the open differs."
+     }
+    ],
+    "facts": [
+     {
+      "id": "f1",
+      "kind": "context_event",
+      "summary": "The pixel fired the purchase event twice on the thank-you page from launch until it was fixed on Nov 24, so Ads Manager purchases for Nov 19–24 are overstated, possibly doubled. They cannot be restated. Shopify shows only 9 DTC orders in total for Nov 19–24, and data from Nov 25 is correct.",
+      "source": {
+       "docId": "hs-call-1125",
+       "quote": "The pixel was firing the purchase event twice on the thank-you page from launch until he fixed it on Tue Nov 24."
+      },
+      "window": {
+       "start": "2026-11-19",
+       "end": "2026-11-24"
+      },
+      "adIds": [],
+      "hypothesisIds": [
+       "h1",
+       "h2",
+       "h3"
+      ],
+      "why": "Nearly half the round has inflated purchase counts, so cost per purchase for every pair should be read from Nov 25 onward or checked against Shopify."
+     },
+     {
+      "id": "f2",
+      "kind": "constraint",
+      "summary": "No claims about babies sleeping through the night, and nothing that sounds pediatric, at the insurer's request. \"Soothing\" and \"helps you wind down\" are permitted.",
+      "source": {
+       "docId": "hs-call-1113",
+       "quote": "No claims about babies sleeping through the night or anything that sounds pediatric."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h2"
+      ],
+      "why": "Any follow-up on the new-parent angle has to stay within soothing and wind-down language."
+     },
+     {
+      "id": "f3",
+      "kind": "constraint",
+      "summary": "The device must not be shown in a crib. It may be shown on a nightstand or shelf only.",
+      "source": {
+       "docId": "hs-call-1113",
+       "quote": "Do not show the device in a crib. On a nightstand or shelf only."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h2"
+      ],
+      "why": "This limits how new-parent creative can stage the product."
+     },
+     {
+      "id": "f4",
+      "kind": "request",
+      "summary": "Maren wants a holiday gifting angle live by Dec 12, regardless of what Round 1 shows.",
+      "source": {
+       "docId": "hs-call-1113",
+       "quote": "Holiday gifting angle live by Dec 12. Maren wants it regardless of what Round 1 says."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [],
+      "why": "The next round has to include gifting creative on a tight deadline."
+     },
+     {
+      "id": "f5",
+      "kind": "belief",
+      "summary": "Maren says the previous agency told them unboxing crushed. No report backs this up, only a slide.",
+      "source": {
+       "docId": "hs-call-1113",
+       "quote": "Maren: \"they told us unboxing crushed.\""
+      },
+      "window": null,
+      "adIds": [
+       "HS-01"
+      ],
+      "hypothesisIds": [
+       "h1"
+      ],
+      "why": "The unboxing bet rests on an unverified claim, so the Round 1 result should be judged on its own data."
+     },
+     {
+      "id": "f6",
+      "kind": "belief",
+      "summary": "Maren is certain the customer is new parents. Theo thinks light sleepers and shift workers are a bigger audience. The disagreement is unresolved.",
+      "source": {
+       "docId": "hs-call-1113",
+       "quote": "Maren is certain the customer is new parents."
+      },
+      "window": null,
+      "adIds": [
+       "HS-03",
+       "HS-04"
+      ],
+      "hypothesisIds": [
+       "h2"
+      ],
+      "why": "The angle result will have to settle an internal disagreement, and shift workers are an untested audience."
+     },
+     {
+      "id": "f7",
+      "kind": "belief",
+      "summary": "After seeing the dashboard, Maren is excited about unboxing, but that dashboard includes the double-counted purchases.",
+      "source": {
+       "docId": "hs-call-1125",
+       "quote": "Maren has seen the dashboard and is \"excited about unboxing\"."
+      },
+      "window": null,
+      "adIds": [
+       "HS-01"
+      ],
+      "hypothesisIds": [
+       "h1"
+      ],
+      "why": "The client's impression may come from inflated data and needs resetting with corrected numbers."
+     }
+    ]
+   },
+   {
+    "hypotheses": [
+     {
+      "id": "h1",
+      "statement": "Creator unboxing beats the studio product demo.",
+      "source": {
+       "docId": "hs-brief-r1",
+       "quote": "We will take that as the bet: creator unboxing beats the studio product demo."
+      },
+      "variable": "concept",
+      "armA": {
+       "label": "creator unboxing",
+       "adIds": [
+        "HS-01"
+       ]
+      },
+      "armB": {
+       "label": "the studio product demo",
+       "adIds": [
+        "HS-02"
+       ]
+      },
+      "mappingNote": "The brief names HS-01 and HS-02. Both use the better-sleep angle and a talking-head open, so they differ only on concept. Each side has one ad, so the read is thin."
+     },
+     {
+      "id": "h2",
+      "statement": "The new-parent angle beats the light-sleeper angle.",
+      "source": {
+       "docId": "hs-brief-r1",
+       "quote": "Bet: the new-parent angle beats the light-sleeper angle."
+      },
+      "variable": "angle",
+      "armA": {
+       "label": "the new-parent angle",
+       "adIds": [
+        "HS-03"
+       ]
+      },
+      "armB": {
+       "label": "the light-sleeper angle",
+       "adIds": [
+        "HS-04"
+       ]
+      },
+      "mappingNote": "The brief names HS-03 and HS-04. Both are creator testimonials with a talking-head open. HS-05 and HS-06 are also testimonials but were built for the open test and use the better-sleep angle, so they are left out."
+     },
+     {
+      "id": "h3",
+      "statement": "Letting the device play in the first two seconds beats a silent text card open.",
+      "source": {
+       "docId": "hs-brief-r1",
+       "quote": "Bet: letting the device play in the first two seconds beats a silent text card."
+      },
+      "variable": "open",
+      "armA": {
+       "label": "the sound-on open",
+       "adIds": [
+        "HS-05"
+       ]
+      },
+      "armB": {
+       "label": "the silent text card open",
+       "adIds": [
+        "HS-06"
+       ]
+      },
+      "mappingNote": "The brief names HS-05 and HS-06. Both are better-sleep creator testimonials, so they differ only on the open. Each side has one ad."
+     }
+    ],
+    "facts": [
+     {
+      "id": "f1",
+      "kind": "context_event",
+      "summary": "The pixel fired the purchase event twice on the thank-you page from launch until Theo fixed it on Nov 24, so Ads Manager purchases for Nov 19–24 are overstated, possibly doubled. The old numbers cannot be restated; Shopify shows only 9 DTC orders in total for that period.",
+      "source": {
+       "docId": "hs-call-1125",
+       "quote": "The pixel was firing the purchase event twice on the thank-you page from launch until he fixed it on Tue Nov 24."
+      },
+      "window": {
+       "start": "2026-11-19",
+       "end": "2026-11-24"
+      },
+      "adIds": [],
+      "hypothesisIds": [
+       "h1",
+       "h2",
+       "h3"
+      ],
+      "why": "Nearly half the round has inflated purchase counts across every ad, so CPA comparisons should lean on Nov 25 onward."
+     },
+     {
+      "id": "f2",
+      "kind": "constraint",
+      "summary": "No claims about babies sleeping through the night, and nothing that sounds pediatric; this comes from the insurer. The notes give \"soothing\" and \"helps you wind down\" as acceptable alternatives.",
+      "source": {
+       "docId": "hs-call-1113",
+       "quote": "No claims about babies sleeping through the night or anything that sounds pediatric."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h2"
+      ],
+      "why": "This limits how hard any new-parent creative can push, even if that angle wins."
+     },
+     {
+      "id": "f3",
+      "kind": "constraint",
+      "summary": "Do not show the device in a crib. It may only be shown on a nightstand or shelf.",
+      "source": {
+       "docId": "hs-call-1113",
+       "quote": "Do not show the device in a crib. On a nightstand or shelf only."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [
+       "h2"
+      ],
+      "why": "New-parent visuals must avoid crib placement."
+     },
+     {
+      "id": "f4",
+      "kind": "request",
+      "summary": "Maren wants a holiday gifting angle live by Dec 12, whatever Round 1 shows.",
+      "source": {
+       "docId": "hs-call-1113",
+       "quote": "Holiday gifting angle live by Dec 12. Maren wants it regardless of what Round 1 says."
+      },
+      "window": null,
+      "adIds": [],
+      "hypothesisIds": [],
+      "why": "The next round must include gifting creative on a tight deadline."
+     },
+     {
+      "id": "f5",
+      "kind": "belief",
+      "summary": "Maren believes unboxing won for the previous agency. Theo doubts they ever received a report, only a slide.",
+      "source": {
+       "docId": "hs-call-1113",
+       "quote": "Theo does not think they ever got one, only a slide."
+      },
+      "window": null,
+      "adIds": [
+       "HS-01"
+      ],
+      "hypothesisIds": [
+       "h1"
+      ],
+      "why": "The unboxing bet rests on unverified prior evidence."
+     },
+     {
+      "id": "f6",
+      "kind": "belief",
+      "summary": "Maren is certain the customer is new parents. Theo thinks light sleepers and shift workers are a bigger audience; the disagreement is unresolved.",
+      "source": {
+       "docId": "hs-call-1113",
+       "quote": "Maren is certain the customer is new parents."
+      },
+      "window": null,
+      "adIds": [
+       "HS-03",
+       "HS-04"
+      ],
+      "hypothesisIds": [
+       "h2"
+      ],
+      "why": "The angle result will be read against strong founder expectations, and shift workers are an untested audience."
+     },
+     {
+      "id": "f7",
+      "kind": "belief",
+      "summary": "Maren is excited about unboxing after seeing the dashboard, which includes the double-counted purchase period.",
+      "source": {
+       "docId": "hs-call-1125",
+       "quote": "Maren has seen the dashboard and is \"excited about unboxing\"."
+      },
+      "window": null,
+      "adIds": [
+       "HS-01"
+      ],
+      "hypothesisIds": [
+       "h1"
+      ],
+      "why": "Her early read may rest on inflated numbers and may need resetting with clean data."
+     },
+     {
+      "id": "f8",
+      "kind": "belief",
+      "summary": "The team believes that because Hush is a sound product, people should hear it play right away.",
+      "source": {
+       "docId": "hs-brief-r1",
+       "quote": "It is a sound product, so let people hear it."
+      },
+      "window": null,
+      "adIds": [
+       "HS-05"
+      ],
+      "hypothesisIds": [
+       "h3"
+      ],
+      "why": "This is the reasoning behind the open test, stated without data."
+     }
+    ]
+   }
+  ]
+ }
+}

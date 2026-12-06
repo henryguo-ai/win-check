@@ -52,7 +52,9 @@ Open `/tests` in the app. The sample data has 17 cases planted in it with known 
 
 **Three runs.** The model can read the same call notes differently on two runs. Each case runs three times and counts only if it is right all three.
 
-**Limits.** The first prompt draft was written with all three clients in view, so the exam only covers changes made after that. Five cases is a small exam.
+**Result, Dec 5.** Practice 12 of 12 and exam 5 of 5, each right on all three runs, with 104 of 104 quotes found word for word in the documents. The first prompt draft passed practice, so the prompt was never changed and the exam was run once. These nine readings are saved in `src/data/saved-readings.json` and are what `/tests` opens on. The home page opens on one saved full run per client (`src/data/saved-runs.json`). Nothing in either file was edited by hand.
+
+**Limits.** The first prompt draft was written with all three clients in view, so this exam is weaker than one on a client the prompt has never seen. Seventeen cases, five of them in the exam, is a small set. A clean score here shows the method works on these cases. It is not a pass rate to quote.
 
 ## Where things are
 
@@ -60,6 +62,7 @@ Open `/tests` in the app. The sample data has 17 cases planted in it with known 
 | --- | --- |
 | `src/data/clients.ts` | The three sample clients: ads, briefs, call notes |
 | `src/data/reference.ts` | Hand-written answer key for each client |
+| `src/data/saved-runs.json`, `saved-readings.json` | Real model runs, saved so the pages open without a wait |
 | `src/data/expected.ts` | The 17 cases, how each is judged, which client is the exam |
 | `src/lib/stats.ts` | Exact binomial test, ranges, sizing a retest |
 | `src/lib/analysis.ts` | Flags and the actions the evidence allows |
