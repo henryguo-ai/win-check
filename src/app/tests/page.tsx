@@ -9,8 +9,8 @@ import { EXAM_CLIENT_ID, PLANTED, RUNS_PER_CASE } from "@/data/expected";
 export const metadata: Metadata = { title: "How Win Check is tested" };
 
 const CHECKS = [
-  ["Quotes", "Every quote the AI gives is searched for in the document it cites. A paraphrase fails."],
-  ["References", "Every ad and test the AI points at has to exist in the data."],
+  ["Quotes", "Every quote the agent gives is searched for in the document it cites. A paraphrase fails."],
+  ["References", "Every ad and test the agent points at has to exist in the data."],
   ["Sides", "Every test needs two sides, with no ad on both."],
   ["Dates", "Dates on promotions, stockouts and tracking faults have to be real dates in the right order."],
   ["Actions", "Each line of the plan may only use a step the evidence allows. Anything else is changed and marked."],
@@ -28,7 +28,7 @@ const NOTES = [
     "Why practice and exam",
     "I wrote the cases, so a prompt adjusted until it passes them proves little. The prompt may be adjusted on two clients only. The third is run once, after the prompt stops changing.",
   ],
-  [`Why ${RUNS_PER_CASE} runs`, "The AI can read the same call notes differently on two runs. A case that flips does not count."],
+  [`Why ${RUNS_PER_CASE} runs`, "The agent can read the same call notes differently on two runs. A case that flips does not count."],
 ];
 
 const EXAM_CASES = PLANTED.filter((p) => p.clientId === EXAM_CLIENT_ID).length;
@@ -58,7 +58,7 @@ export default function TestsPage() {
       <header className="mt-7">
         <p className={EYEBROW}>How it is tested</p>
         <h1 className="mt-1 text-display font-normal tracking-[-0.025em] text-text sm:text-hero">
-          {PLANTED.length} cases with known answers. The AI has to get each one right {RUNS_PER_CASE} times out of{" "}
+          {PLANTED.length} cases with known answers. The agent has to get each one right {RUNS_PER_CASE} times out of{" "}
           {RUNS_PER_CASE}.
         </h1>
         <p className="mt-3 max-w-[760px] text-title text-text-secondary">
@@ -84,10 +84,10 @@ export default function TestsPage() {
           Can the scoring fail?
         </h2>
         <p className="mt-1 max-w-[760px] text-body text-text-secondary">
-          A score that never fails proves little. So I took the AI&apos;s saved readings, broke one of the three runs by
-          hand in one way at a time, and scored them like the real runs. These broken readings are mine. They are not AI
+          A score that never fails proves little. So I took the agent&apos;s saved readings, broke one of the three runs by
+          hand in one way at a time, and scored them like the real runs. These broken readings are mine. They are not agent
           output. This check made me tighten the scoring on Dec 5: a run that fails any check now counts as wrong on every
-          case. The saved AI runs still score {PLANTED.length} of {PLANTED.length}.
+          case. The saved agent runs still score {PLANTED.length} of {PLANTED.length}.
         </p>
         <p className="mt-3 text-title text-text">
           {CAUGHT.length} of {CONTROLS.length} broken readings fail. {SLIPPED.length} still pass.
@@ -111,7 +111,7 @@ export default function TestsPage() {
       <div className="mt-12 grid gap-6 lg:grid-cols-2">
         <section aria-labelledby="checks-title">
           <h2 id="checks-title" className={EYEBROW}>
-            Checks that run on everything the AI returns
+            Checks that run on everything the agent returns
           </h2>
           <dl className="mt-2 grid gap-2.5 rounded-lg bg-surface-muted p-4 text-small">
             {CHECKS.map(([name, what]) => (
@@ -138,7 +138,7 @@ export default function TestsPage() {
               and the side with less money often reached only the easiest buyers.
             </li>
             <li>
-              The AI is told to make no test from a brief with no bet written down, and it reads the briefs without the results.
+              The agent is told to make no test from a brief with no bet written down, and it reads the briefs without the results.
               Win Check only checks bets made before the numbers came in. A bet picked after seeing them is how a false win starts. The code does
               not check the dates on the briefs.
             </li>
@@ -169,7 +169,7 @@ export default function TestsPage() {
             </li>
             <li>
               Real briefs and call notes are messier than these. Three of the four exam bets name their ads. The fourth, Jo or
-              Sam, does not: the AI picked the same four ads from their names and tags on all {RUNS_PER_CASE} runs, and the code
+              Sam, does not: the agent picked the same four ads from their names and tags on all {RUNS_PER_CASE} runs, and the code
               then found that Jo only ran at 15s. Full recorder transcripts have not been tried.
             </li>
             <li>

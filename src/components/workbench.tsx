@@ -20,7 +20,6 @@ import {
   movedRows,
   namePlan,
   nameTests,
-  PLAN_PROVENANCE,
   planShape,
   platformSentence,
   readingOrder,
@@ -29,6 +28,7 @@ import {
 import { cn } from "@/lib/cn";
 import { ChecksList } from "./checks-list";
 import { AskRow, OpenRow, TestRow } from "./finding-row";
+import { Scorecard } from "./scorecard";
 import { Quote, shortDate } from "./quote";
 import { SourceDrawer } from "./source-drawer";
 import { Sources, type SourcePanel } from "./sources";
@@ -58,15 +58,9 @@ const NOTE_EXAMPLES: Record<string, string[]> = {
   ],
 };
 
+/** Round 6 -> Round 7. */
+const nextRound = (label: string) => label.replace(/\d+$/, (n) => String(Number(n) + 1));
 const EYEBROW = "text-small font-medium text-accent";
-
-const TILE: Record<string, { box: string; num: string }> = {
-  good: { box: "bg-good-soft", num: "text-good" },
-  serious: { box: "bg-serious-soft", num: "text-serious" },
-  caution: { box: "bg-caution-soft", num: "text-caution" },
-  neutral: { box: "bg-surface-muted", num: "text-text" },
-  accent: { box: "bg-accent-soft", num: "text-accent" },
-};
 
 /** The day a run finished. A live run happens in the visitor's browser, so it uses their clock. A saved run keeps its saved date. */
 function ranOn(meta: RunMeta): string {
@@ -286,7 +280,7 @@ export function Workbench({
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-border pb-3">
         <div className="flex flex-wrap items-baseline gap-x-3">
           <h1 className="text-lead font-medium tracking-[-0.01em] text-text">Win Check</h1>
-          <span className="text-small text-text-muted">For the strategist writing the next brief: which wins are real, and what to make next.</span>
+          <span className="text-small text-text-muted">An agent for the strategist writing the next brief: which wins are real, and what to make next.</span>
         </div>
         <p className="flex flex-wrap items-baseline gap-x-4 text-small">
           <Link href="/tests" className="inline-flex items-center gap-1 font-medium text-accent hover:underline">
@@ -326,8 +320,8 @@ export function Workbench({
           </div>
         </div>
         <p className="mt-2.5 text-small text-text-muted">
-          {base.category}. {base.round.label} ended {shortDate(base.round.end)}: {int(base.ads.length)} ads, {money(totals.spend)}{" "}
-          spent, {int(totals.purchases)} purchases. Target {money(base.targetCpa)} per purchase. Next round: {base.nextRoundSlots} ads.
+          {base.category}. A round is one batch of new ads, tested for a few weeks. {base.round.label} ended{" "}
+          {shortDate(base.round.end)}: {int(base.ads.length)} ads, {money(totals.spend)} spent, {int(totals.purchases)} purchases. Target {money(base.targetCpa)} per purchase. Next round: {base.nextRoundSlots} ads.
         </p>
       </div>
 
@@ -355,8 +349,8 @@ export function Workbench({
         <p role="status" className="mt-3 flex items-center gap-2 rounded-lg bg-accent-soft px-4 py-2.5 text-small text-text">
           <LoaderCircle size={14} className="shrink-0 animate-spin" aria-hidden="true" />
           {status.step === "reading"
-            ? `The AI is reading ${client.docs.length} documents. This takes up to a minute.`
-            : "The counting is done. The AI is drafting the plan."}
+            ? `The agent is reading ${client.docs.length} documents. This takes up to a minute.`
+            : "The counting is done. The agent is drafting the plan."}
         </p>
       )}
 
@@ -379,7 +373,9 @@ export function Workbench({
       )}
 
       <section aria-labelledby="proved-title" className="mt-7">
-        <p className={EYEBROW}>What {base.round.label} proved</p>
+        <p className={EYEBROW}>
+          What the last round proved · {base.round.label}, {shortDate(base.round.start)} to {shortDate(base.round.end)}
+        </p>
         <h2 id="proved-title" className="mt-1 text-display font-normal tracking-[-0.025em] text-text sm:text-hero">
           {headlineSentence(results)}
         </h2>
@@ -415,30 +411,15 @@ export function Workbench({
             </div>
           </details>
         )}
-        {results.length > 0 && (
-          <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {verdictCounts(results).map((v) => {
-              const tone = v.count > 0 ? TILE[v.tone] : null;
-              return (
-                <li key={v.label} className={cn("rounded-lg p-4", tone ? tone.box : "border border-border")}>
-                  <p className={cn("text-hero font-medium tracking-[-0.03em] tabular-nums", tone ? tone.num : "text-border-strong")}>
-                    {v.count}
-                  </p>
-                  <p className={cn("mt-1 text-body font-medium", tone ? "text-text" : "text-text-muted")}>{v.label}</p>
-                  <p className={cn("text-label", tone ? "text-text-secondary" : "text-text-muted")}>{v.meaning}</p>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+        <Scorecard results={results} hypotheses={hyps} />
       </section>
 
       <section aria-labelledby="plan-title" className="mt-10">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
           <div className="min-w-[240px] flex-1">
-            <p className={EYEBROW}>{plan ? "Next round" : base.round.label}</p>
+            <p className={EYEBROW}>{plan ? "The plan" : base.round.label}</p>
             <h2 id="plan-title" className="mt-1 text-lead font-normal tracking-[-0.015em] text-text sm:text-display">
-              {plan ? "What to make next" : "The tests, one by one"}
+              {plan ? `What to make in ${nextRound(base.round.label)}` : "The tests, one by one"}
             </h2>
           </div>
           {plan && (
@@ -464,7 +445,7 @@ export function Workbench({
 
         {shape && (
           <p className="mt-2 text-small text-text-secondary">
-            <span className={cn(shape.over && "font-medium text-caution")}>{shape.spend}</span> {PLAN_PROVENANCE}
+            <span className={cn(shape.over && "font-medium text-caution")}>{shape.spend}</span>
           </p>
         )}
 
@@ -505,19 +486,18 @@ export function Workbench({
               <span className="inline-flex items-center gap-1.5 text-text">
                 <LoaderCircle size={14} className="animate-spin" aria-hidden="true" />
                 {status.step === "reading"
-                  ? `The AI is reading ${client.docs.length} documents. This takes up to a minute.`
-                  : "The counting is done. The AI is drafting the plan."}
+                  ? `The agent is reading ${client.docs.length} documents. This takes up to a minute.`
+                  : "The counting is done. The agent is drafting the plan."}
               </span>
             ) : byHand ? (
               <>
-                <strong className="font-semibold text-text">This is a hand-written example</strong> of what the AI produces. The
+                <strong className="font-semibold text-text">This is a hand-written example</strong> of what the agent produces. The
                 counting is real.
-                {canRun ? " Run the AI to have it read the documents itself." : live ? " AI runs are off on this copy (no API key)." : ""}
+                {canRun ? " Run the agent to have it read the documents itself." : live ? " Agent runs are off on this copy (no API key)." : ""}
               </>
             ) : (
               <>
-                Read and drafted by AI ({run.meta.model}){run.meta.ranAt ? ` on ${ranOn(run.meta)}` : ""}
-                {run.meta.source === "saved" ? ", saved so the page opens without a wait." : "."}
+                Read and drafted by the Win Check agent{run.meta.ranAt ? ` on ${ranOn(run.meta)}` : ""}.
                 {run.note ? " Includes the note you added." : ""}
               </>
             )}
@@ -526,7 +506,7 @@ export function Workbench({
             <div className="flex flex-wrap gap-2">
               <Button size="sm" onClick={() => readAndDraft(null)} disabled={busy}>
                 {byHand ? <Play size={14} aria-hidden="true" /> : <RotateCw size={14} aria-hidden="true" />}
-                {byHand ? "Run the AI" : "Run the AI again"}
+                {byHand ? "Run the agent" : "Run the agent again"}
               </Button>
             </div>
           )}
@@ -543,7 +523,7 @@ export function Workbench({
             <p>
               You made your own call after this plan was written, so {outdated.size === 1 ? "one step" : `${outdated.size} steps`}{" "}
               below {outdated.size === 1 ? "needs" : "need"} a redraft.
-              {!canRun && " Redrafting needs the AI, which is off on this copy."}
+              {!canRun && " Redrafting needs the agent, which is off on this copy."}
             </p>
             {canRun && (
               <Button size="sm" onClick={redraft} disabled={busy}>
@@ -630,11 +610,10 @@ export function Workbench({
 
       <footer className="mt-12 grid gap-2 border-t border-border pt-4 text-small text-text-secondary">
         <p>
-          <strong className="font-semibold text-text">How this page was made.</strong>{" "}
           {byHand
-            ? `On this example a person read the ${client.docs.length} documents and drafted the plan, which is the AI's job on a live run.`
-            : `The AI read ${client.docs.length} documents and drafted the plan.`}{" "}
-          Code did the counting and checked every quote, number and step: {allChecks.length - failed.length} of {allChecks.length}{" "}
+            ? `On this example a person read the ${client.docs.length} documents and drafted the plan, which is the agent's job on a live run.`
+            : `The agent read ${client.docs.length} documents and drafted the plan.`}{" "}
+          Its code did the counting and checked every quote, number and step: {allChecks.length - failed.length} of {allChecks.length}{" "}
           checks passed.{" "}
           <Link href="/tests" className="text-accent hover:underline">
             How this is tested

@@ -90,7 +90,7 @@ export function Sources({
           Read for {client.round.label} · {shortDate(client.round.start)} to {shortDate(client.round.end)}
         </h2>
         <p className="text-label text-text-muted">
-          Sample files, all made up. In real use these come in from your tools. Nothing is connected here.
+          Sample data, all made up.
         </p>
       </div>
 
@@ -127,7 +127,7 @@ export function Sources({
               )}
             >
               <Plus size={14} aria-hidden="true" />
-              Simulate a new call note
+              Try a new call note
             </button>
           )}
         </Cell>
@@ -187,7 +187,7 @@ export function Sources({
             </tfoot>
           </table>
           <p className="mt-2 text-label text-text-muted">
-            Code does the counting on these rows. The AI drafts the plan from the code&apos;s results.
+            The agent counts on these rows in code, then drafts the plan from the results.
           </p>
           <p className="mt-1 text-label text-text-muted">
             Tags here are typed in. In real use they come from the ad name, if the team names ads in a set order. The fair-test
@@ -229,8 +229,8 @@ export function Sources({
             A line from a client call that just happened
           </label>
           <p className="mt-0.5 text-small text-text-secondary">
-            In real use the note arrives from your meeting recorder. Here you add one line by hand. The AI reads it with the other
-            documents, code checks every win again, and the list below is redrafted.
+            In real use new notes arrive from your meeting recorder. Here you type one line. The agent reads it with the other
+            documents, checks every win again and redrafts the plan. It takes about a minute.
           </p>
           {examples.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-1.5">

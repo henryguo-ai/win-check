@@ -72,7 +72,7 @@ export function TestsTable({
         const data = await res.json();
         if (!res.ok) throw new Error(data?.error ?? "The run failed.");
         done.push(data.extraction);
-        onReadings({ extractions: [...done], label: `just now, ${data.meta.model}` });
+        onReadings({ extractions: [...done], label: "just now" });
       } catch (err) {
         const why = err instanceof Error ? err.message : "The run failed.";
         setState({ running: 0, error: `Run ${i} of ${RUNS_PER_CASE} failed. ${why}` });
@@ -100,10 +100,10 @@ export function TestsTable({
             </span>{" "}
             right.{" "}
             {!cases || !quotes ? (
-              "AI: not run yet."
+              "Agent: not run yet."
             ) : runs < RUNS_PER_CASE ? (
               <>
-                AI ({readings?.label}):{" "}
+                Agent ({readings?.label}):{" "}
                 <span className={num}>
                   {runs} of {RUNS_PER_CASE}
                 </span>{" "}
@@ -111,7 +111,7 @@ export function TestsTable({
               </>
             ) : (
               <>
-                AI ({readings?.label}):{" "}
+                Agent ({readings?.label}):{" "}
                 <span className={num}>
                   {cases.filter((c) => c.counts).length} of {cases.length}
                 </span>{" "}
@@ -131,7 +131,7 @@ export function TestsTable({
             ) : (
               <Play size={14} aria-hidden="true" />
             )}
-            {state.running > 0 ? `Run ${state.running} of ${RUNS_PER_CASE}` : `Run the AI ${RUNS_PER_CASE} times`}
+            {state.running > 0 ? `Run ${state.running} of ${RUNS_PER_CASE}` : `Run the agent ${RUNS_PER_CASE} times`}
           </Button>
         )}
       </div>
@@ -148,7 +148,7 @@ export function TestsTable({
             <th scope="col" className="w-[22%] px-3 py-1.5 font-medium">The mistake it invites</th>
             <th scope="col" className="w-[20%] px-3 py-1.5 font-medium">What the tool should say</th>
             <th scope="col" className="w-[10%] px-3 py-1.5 font-medium">Code only</th>
-            <th scope="col" className="py-1.5 pl-3 font-medium">AI, {RUNS_PER_CASE} runs</th>
+            <th scope="col" className="py-1.5 pl-3 font-medium">Agent, {RUNS_PER_CASE} runs</th>
           </tr>
         </thead>
         <tbody>

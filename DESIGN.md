@@ -194,61 +194,23 @@ components:
     textColor: "{colors.text}"
     rounded: "{rounded.lg}"
     padding: 20px
-  count-tile-good:
-    backgroundColor: "{colors.good-soft}"
-    textColor: "{colors.good}"
-    rounded: "{rounded.lg}"
-    padding: 16px
-  count-tile-serious:
-    backgroundColor: "{colors.serious-soft}"
-    textColor: "{colors.serious}"
-    rounded: "{rounded.lg}"
-    padding: 16px
-  count-tile-caution:
-    backgroundColor: "{colors.caution-soft}"
-    textColor: "{colors.caution}"
-    rounded: "{rounded.lg}"
-    padding: 16px
-  count-tile-neutral:
-    backgroundColor: "{colors.surface-muted}"
+  test-table:
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.text}"
     rounded: "{rounded.lg}"
     padding: 16px
----
-
-## Overview
-
-Win Check is used by a creative strategist on planning morning, with last round's
-results open in another tab. They come with one question: what do I make next, and
-why. The page answers it as one list. Each line is a number of ads, what to make,
-and the one reason for it. Everything that backs a line up stays shut until someone
-asks for it.
-
-The page opens like the strategist's own work surface, not like a product
-introduction: which client, which round, what was read for it and where each file
-comes from. The one-page write-up introduces the product; the page does not do it
-again. Only then does it show a result.
-
-Who uses it: a strategist who owns one to three accounts. When: once per round, for
-ten minutes, before writing the next brief. Main job on the page: read what is
-proven, read what to make, open the evidence only where they doubt it, leave with a
-plan.
-
-The first screen has to pass a five-second test with someone who has never seen the
-tool. They should be able to say what the tool does and what the first line of the
-plan is.
 
 ## Colors
 
 A white page, cool gray text and one blue. It is the same palette as the one-page
 write-up, so the two read as one piece of work. Status colors appear on verdict
-chips, count tiles and the three check marks, always with an icon or a word, never
+chips, the bars in the test table and the three check marks, always with an icon or a word, never
 as the only signal.
 
 - **Background and Surface (#FFFFFF), Surface muted (#F6F8F9):** the page, the list card, and the quiet blocks (steps, rules, questions).
 - **Text (#1D2129), Text secondary (#4E5969), Text muted (#667085):** three levels only.
 - **Primary / Accent (#3359B5):** the rule across the top of the page, small section labels, buttons, links, the selected client. Accent soft (#EBEFF9) is the background of the simulate-a-note form and of a status line.
-- **Good / Caution / Serious / Critical:** "proven", "not proven yet", "proven, but blocked", "failed check". Each has a soft background for chips and tiles.
+- **Good / Caution / Serious / Critical:** "proven", "not proven yet", "proven, but blocked", "failed check". Each has a soft background for chips. In the test table the same color draws the bar, at low opacity for the range and full for the dot.
 - **Mark (#3359B5):** the single color for data marks. Both sides of a comparison use it. The row label says which side is which.
 - **Highlight (#FFF1A8):** the quoted span inside a source document.
 
@@ -257,7 +219,7 @@ as the only signal.
 Inter throughout, with tabular figures wherever numbers line up. Size does the work
 of hierarchy, not weight: the big sizes are set at regular weight (400).
 
-- **Hero (40px):** the headline of what the round proved ("1 of 4 tests gave a win you can build on"), once per page. Also the big count on a tile.
+- **Hero (40px):** the headline of what the round proved ("1 of 4 tests gave a win you can build on"), once per page.
 - **Display (30px):** the plan heading and the number of ads on a row.
 - **Lead (22px):** the wordmark, the line under the round headline, and Display's stand-in on a phone.
 - **Title (17px, medium):** the title of a row, the two costs on a row, the sentence under the page title.
@@ -269,7 +231,7 @@ of hierarchy, not weight: the big sizes are set at regular weight (400).
 One column, 1040px at most, read top to bottom: the wordmark row with one sentence
 on what the tool is for, the client picker with one line of facts about the round,
 the three sources read for the round, what last round proved (one headline, the
-ad-platform comparison line, four counts), the plan as one list with a footnote on
+ad-platform comparison line, a table of the tests), the plan as one list with a footnote on
 what a tick means, rules and questions, and a short footer on how the page was made. Each
 row of the plan reads left to right: how many ads, what to make, and the verdict
 chip at the far right. Under the title sit the two costs with the three checks,
@@ -293,11 +255,11 @@ surface ring, a 2px range line, a 1px target line.
 - **Wordmark row:** "Win Check" and one sentence on who it is for, with the link to the test page at the right.
 - **Sources row:** "Read for Round N", the sample-data notice at the right, and three cells: performance data, briefs, call notes, each with a count and where it comes from in real use. A cell opens the rows or the documents. The call-notes cell holds the one button that simulates a new note; it opens a short form under the row.
 - **Client picker:** one button per sample account, with its stage underneath. The selected one is filled with accent.
-- **What the round proved:** an eyebrow, one headline written by code, one line under it with how many tests the ad platform alone would call a win (one side 20%+ cheaper per purchase), one line on how many of the next round's ads that would put behind a win that is banned or not proven, a "See which ads move" disclosure with a small table (ads, the ad platform alone, Win Check, why), and four count tiles: Proven, Proven but blocked, Not proven yet, No difference. A tile with a zero keeps its place and loses its color.
+- **What the round proved:** an eyebrow, one headline written by code, one line under it with how many tests the ad platform alone would call a win (one side 20%+ cheaper per purchase), one line on how many of the next round's ads that would put behind a win that is banned or not proven, a "See which ads move" disclosure with a small table (ads, the ad platform alone, Win Check, why), and a table of last round's tests, laid out the way experiment tools show a readout (Statsig's scorecard was the model): one row per test with the two sides, the cost per purchase on each and the purchases behind them, how much cheaper the first side was as a dot on a bar for the likely 90% range with a line at 0, and the verdict chip. The first side is the winner, or the brief's side when there is none. The scale runs from -50% to +100%; a range past -50% ends in an arrow. A bar that crosses 0 could be no gap, and one line under the table says so. Each test name links to its line in the plan.
 - **Plan heading:** "What to make next" in Display, one line with slots planned, reruns (no shoot) and open slots, and the one button to copy the plan. Under it, what the plan costs against last round's spend. An outside event that touched every ad gets one line here.
 - **Budget box:** shown only when the plan costs more than last round. Caution background, title "If the budget stays at Round N's $X", then First, Then and Waits lines and the order rule. A row whose line waits carries one caution line saying so.
 - **Open row:** same shape as a plan row, for slots no test or ask fills. Count with the unit "open", chip "Not drafted". Code never invents what goes in them.
-- **Status line:** one small line under the heading that says who wrote what is on screen (a person, for the hand-written example, or the AI) and holds the button to run the AI.
+- **Status line:** one small line under the heading that says who wrote what is on screen (a person, for the hand-written example, or the Win Check agent) and holds the button to run the agent.
 - **Plan row:** the number of ads in Display at the left, then the plan's title, the two costs with the purchases behind them, the three checks as four possible marks (passed, failed, a question mark when a client rule may apply and a person should look, nothing to check), and one or two sentences that name both sides and give the single reason for the verdict. The verdict chip sits at the right. One text button opens the evidence.
 - **Verdict chip:** four verdicts only. Proven, Proven but blocked, Not proven yet, No difference. Each has an icon and a word.
 - **Evidence (inside a row, shut by default):** the numbers table with a range mark, the precise sentence about chance, anything to keep in mind with its source quote, what the brief bet on, which ads were compared, and the control to make your own call. It opens with what to make and why.

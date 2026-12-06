@@ -21,7 +21,7 @@ function savedReadings(): All {
   const all: All = {};
   for (const c of CLIENTS) {
     const saved = SAVED_READINGS[c.id];
-    all[c.id] = saved ? { extractions: saved.extractions, label: `saved run of ${shortDate(saved.ranAt)}, ${saved.model}` } : null;
+    all[c.id] = saved ? { extractions: saved.extractions, label: `saved run of ${shortDate(saved.ranAt)}` } : null;
   }
   return all;
 }
@@ -31,10 +31,10 @@ function aiScore(clients: Client[], all: All): { right: number | null; note: str
   const finished = clients.filter((c) => (all[c.id]?.extractions.length ?? 0) >= RUNS_PER_CASE);
   if (finished.length < clients.length) {
     const started = clients.some((c) => all[c.id]);
-    return { right: null, note: started ? `Runs done on ${finished.length} of ${clients.length} clients.` : "AI not run yet." };
+    return { right: null, note: started ? `Runs done on ${finished.length} of ${clients.length} clients.` : "Agent not run yet." };
   }
   const right = clients.reduce((n, c) => n + tally(c, all[c.id]!.extractions).filter((t) => t.counts).length, 0);
-  return { right, note: `Right on all ${RUNS_PER_CASE} AI runs.` };
+  return { right, note: `Right on all ${RUNS_PER_CASE} agent runs.` };
 }
 
 function Score({
@@ -131,7 +131,7 @@ export function TestsBoard({ children }: { children: ReactNode }) {
           meaning="The code is handed a correct reading and has to reach the right verdict."
           cases={PLANTED.length}
           right={keyRight}
-          note="No AI in this number."
+          note="No model call in this number."
           plain
         />
       </ul>
