@@ -1,7 +1,7 @@
 import { ArrowRight, BarChart3, ShieldCheck, Clapperboard } from "lucide-react";
 import { dashboardLead } from "@/lib/money";
 import type { Client, ClientFact, Hypothesis, HypothesisResult, PlanItem } from "@/lib/types";
-import { cap, FLAG_TITLE, int, money, reading } from "@/lib/words";
+import { about, cap, FLAG_TITLE, int, money, reading } from "@/lib/words";
 import { ReadingChip } from "./finding-row";
 import { shortDate } from "./quote";
 
@@ -47,14 +47,15 @@ export function ExampleCase({ client, facts, c }: { client: Client; facts: Clien
   const fact = factFlag && "factId" in factFlag ? facts.find((f) => f.id === factFlag.factId) : undefined;
   const doc = fact ? client.docs.find((d) => d.id === fact.source.docId) : undefined;
   const total = r.a.purchases + r.b.purchases;
+  const roundSpend = client.ads.reduce((s, a) => s + a.spend, 0);
 
   let found: { title: string; detail: string; source?: string } = { title: "", detail: "" };
   if (read.key === "thin") {
     found = {
       title: `Only ${int(total)} ${total === 1 ? "purchase" : "purchases"} between them`,
       detail:
-        r.morePurchasesNeeded !== null
-          ? `About ${int(r.morePurchasesNeeded)} more before a gap this size means anything.`
+        r.morePurchasesNeeded !== null && r.moreSpendNeeded !== null
+          ? `About ${int(r.morePurchasesNeeded)} more, roughly ${about(r.moreSpendNeeded)}, before a gap this size means anything. Last round spent ${money(roundSpend)} in all.`
           : "Too few to tell a real gap from luck.",
     };
   } else if (read.key === "held_up" || read.key === "other_way") {

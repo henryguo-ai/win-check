@@ -454,8 +454,14 @@ export function shortReason(r: HypothesisResult): string {
     case "thin": {
       const split = flag("uneven_spend");
       if (split) return `${FLAG_TITLE.uneven_spend}.`;
-      if (r.morePurchasesNeeded !== null && r.moreSpendNeeded !== null)
-        return `About ${int(r.morePurchasesNeeded)} more purchases, roughly ${about(r.moreSpendNeeded)}, to call it.`;
+      if (r.morePurchasesNeeded !== null && r.moreSpendNeeded !== null) {
+        const cost = `About ${int(r.morePurchasesNeeded)} more purchases, roughly ${about(r.moreSpendNeeded)}, to call it.`;
+        // When the proof costs more than the answer is worth for a while, say so on the line, not only in the evidence.
+        const rounds = r.worthPerRound && r.worthPerRound > 0 ? r.moreSpendNeeded / r.worthPerRound : null;
+        if (rounds !== null && rounds >= 6)
+          return `${cost} It pays back in ${rounds > 20 ? "more than 20" : `about ${int(rounds)}`} rounds, so it's the client's call.`;
+        return cost;
+      }
       return "Too few purchases to tell a real gap from luck.";
     }
     case "same":
@@ -465,7 +471,7 @@ export function shortReason(r: HypothesisResult): string {
       return f ? `${FLAG_TITLE[f.type]}.` : "";
     }
     case "blocked":
-      return `${FLAG_TITLE.constraint_on_winner}.`;
+      return `${FLAG_TITLE.constraint_on_winner}. A remake without the banned part is a new test.`;
     case "check_rule":
       return `${FLAG_TITLE.rule_unplaced}. Look before making more.`;
     default:

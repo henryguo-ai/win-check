@@ -8,6 +8,7 @@ import { enforcePlan } from "@/lib/checks";
 import { buildEvidence } from "@/lib/evidence";
 import { PLAN_SYSTEM, planUser } from "@/lib/prompts";
 import { ExtractionSchema, OverrideSchema, PlanSchema } from "@/lib/schemas";
+import { cleanText, REASON_MAX } from "@/lib/note";
 import { allow } from "@/lib/server/limit";
 import { askModel, MODEL, ModelError } from "@/lib/server/model";
 import { errorResponse, NoteSchema, readBody, readingInBounds, resolveClient } from "@/lib/server/request";
@@ -28,7 +29,11 @@ export async function POST(request: Request) {
     if (!readingInBounds(body.extraction)) throw new ModelError("The reading sent back is larger than a real one.", 413);
     const client = resolveClient(body.clientId, body.note);
 
-    const { results, otherAds } = analyze(client, body.extraction, body.overrides);
+    // The strategist's reasons are typed text that reaches the model, so they are fenced like a note.
+    const overrides = Object.fromEntries(
+      Object.entries(body.overrides).map(([id, o]) => [id, { ...o, reason: cleanText(o.reason, REASON_MAX) }]),
+    );
+    const { results, otherAds } = analyze(client, body.extraction, overrides);
     const evidence = buildEvidence(client, body.extraction, results, otherAds);
 
     const draft = await askModel({
