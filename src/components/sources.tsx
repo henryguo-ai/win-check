@@ -3,7 +3,7 @@
 import { ChevronDown, FileText, LoaderCircle, Phone, Play, Plus, Table2, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Client } from "@/lib/types";
-import { int, money } from "@/lib/words";
+import { int, money, pct } from "@/lib/words";
 import { cn } from "@/lib/cn";
 import { shortDate } from "./quote";
 import { Button } from "./ui/button";
@@ -87,7 +87,7 @@ export function Sources({
     <section aria-labelledby="sources-title" className="mt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
         <h2 id="sources-title" className="text-small font-medium text-accent">
-          Read for {client.round.label}
+          Read for {client.round.label} · {shortDate(client.round.start)} to {shortDate(client.round.end)}
         </h2>
         <p className="text-label text-text-muted">
           Sample files, all made up. In real use these come in from your tools. Nothing is connected here.
@@ -147,6 +147,9 @@ export function Sources({
                 <th scope="col" className={cn(TH, "px-3 text-right")}>
                   Spend
                 </th>
+                <th scope="col" className={cn(TH, "px-3 text-right whitespace-nowrap")}>
+                  Hook rate
+                </th>
                 <th scope="col" className={cn(TH, "px-3 text-right")}>
                   Purchases
                 </th>
@@ -160,11 +163,13 @@ export function Sources({
                 <tr key={a.id} className="border-b border-border text-text">
                   <td className={cn(TD, "pr-3")}>
                     <span className="text-text-muted tabular-nums">{a.id}</span> {a.name}
+                    <span className="block text-label text-text-muted">{Object.values(a.tags).join(" · ")}</span>
                   </td>
                   <td className={cn(TD, "px-3 whitespace-nowrap text-text-secondary")}>
                     {shortDate(a.start)} to {shortDate(a.end)}
                   </td>
                   <td className={cn(TD, "px-3 text-right tabular-nums")}>{money(a.spend)}</td>
+                  <td className={cn(TD, "px-3 text-right tabular-nums text-text-secondary")}>{pct(a.hookRate)}</td>
                   <td className={cn(TD, "px-3 text-right tabular-nums")}>{int(a.purchases)}</td>
                   <td className={cn(TD, "pl-3 text-right tabular-nums")}>{a.purchases > 0 ? money(a.spend / a.purchases) : "none"}</td>
                 </tr>
@@ -175,6 +180,7 @@ export function Sources({
                 <td className={cn(TD, "pr-3")}>Total</td>
                 <td />
                 <td className={cn(TD, "px-3 text-right tabular-nums")}>{money(spend)}</td>
+                <td />
                 <td className={cn(TD, "px-3 text-right tabular-nums")}>{int(purchases)}</td>
                 <td className={cn(TD, "pl-3 text-right tabular-nums")}>{purchases > 0 ? money(spend / purchases) : "none"}</td>
               </tr>
@@ -182,6 +188,10 @@ export function Sources({
           </table>
           <p className="mt-2 text-label text-text-muted">
             Code does the counting on these rows. The AI drafts the plan from the code&apos;s results.
+          </p>
+          <p className="mt-1 text-label text-text-muted">
+            Tags here are typed in. In real use they come from the ad name, if the team names ads in a set order. The fair-test
+            check reads them. Hook rate is shown, not used: next-day edits can run on it, a shoot should rest on purchases.
           </p>
         </div>
       )}

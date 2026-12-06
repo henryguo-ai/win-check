@@ -139,9 +139,18 @@ export default function TestsPage() {
               is still judged by reading it.
             </li>
             <li>
-              Real briefs and call notes are messier than these. The sample briefs name the ads on each side of a test, and the
-              call notes are short written notes. A brief that only lists concepts, or a full recorder transcript, has not been
-              tried.
+              Real briefs and call notes are messier than these. Three of the four exam bets name their ads. The fourth, Jo or
+              Sam, does not: the AI picked the same four ads from their names and tags on all {RUNS_PER_CASE} runs, and the code
+              then found that Jo only ran at 15s. Full recorder transcripts have not been tried.
+            </li>
+            <li>
+              A brief with no bet written down gets no test, on purpose. Win Check only checks bets made before the results came
+              in. A bet picked after seeing the numbers is how a false win starts.
+            </li>
+            <li>
+              Why not a column in the ad platform: across the three samples it shows 10 winners and 2 are real. An
+              &quot;enough purchases&quot; column catches 4 of the 8 false ones. The other 4 need the brief or a call note: a ban,
+              a sale on one side, two things changed at once.
             </li>
             <li>
               A rule summary that says the opposite of its quote passes every check. The quote sits next to every rule so a

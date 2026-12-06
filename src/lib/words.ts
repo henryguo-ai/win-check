@@ -5,6 +5,7 @@
 import type { Client, ClientFact, Flag, Hypothesis, HypothesisResult, Plan, PlanAction, TargetStatus } from "./types";
 import { ALPHA, SAME_HIGH, SAME_LOW } from "./stats";
 import { adsUnderTarget, dashboardDiff, spendPerAd, type Funding, type LineCost, type MoveReason } from "./money";
+import { daysBetween } from "./analysis";
 
 export function money(x: number | null, opts: { cents?: boolean } = {}): string {
   if (x === null || !Number.isFinite(x)) return "n/a";
@@ -266,6 +267,51 @@ export function sizingSentence(r: HypothesisResult): string {
     r.sizedForRatio >= 1.99 ? "one side costing twice the other" : `a ${pct(r.sizedForRatio - 1)} gap in cost per purchase`;
   const spend = r.moreSpendNeeded !== null ? `, roughly ${money(r.moreSpendNeeded)} more spend at this round's rate` : "";
   return `To tell ${gap} from chance takes about ${int(need)} purchases across the pair. This pair has ${int(total)}. That is about ${int(r.morePurchasesNeeded)} more${spend}.`;
+}
+
+// ---------- Page only. Not used by evidence.ts, so the plan prompt and the saved plans do not change. ----------
+
+/** What a set of ads has been spending per day, from each ad's own flight. Even pacing, as elsewhere. */
+export function dailySpend(client: Client, adIds: string[]): number {
+  return client.ads
+    .filter((a) => adIds.includes(a.id))
+    .reduce((s, a) => s + (daysBetween(a.start, a.end) > 0 ? a.spend / daysBetween(a.start, a.end) : 0), 0);
+}
+
+function span(days: number): string {
+  if (days <= 13) return `${days} ${days === 1 ? "day" : "days"}`;
+  if (days <= 89) return `about ${Math.round(days / 7)} weeks`;
+  if (days < 365) return `about ${Math.round(days / 30)} months`;
+  const years = Math.floor(days / 365);
+  return years === 1 ? "more than a year" : `more than ${years} years`;
+}
+
+/**
+ * For a test too thin to read: how long it takes at the pace it has been getting, and what a one-week read costs.
+ * "At least", because cost per purchase usually rises when spend goes up.
+ */
+export function readTimeSentence(client: Client, r: HypothesisResult): string {
+  if (r.verdict !== "too_thin" || r.moreSpendNeeded === null) return "";
+  const perDay = dailySpend(client, [...r.a.adIds, ...r.b.adIds]);
+  if (perDay <= 0) return "";
+  const days = Math.ceil(r.moreSpendNeeded / perDay);
+  return `At this pair's ${money(perDay)} a day, that is ${span(days)}. A one-week read needs at least ${money(r.moreSpendNeeded / 7)} a day.`;
+}
+
+/** Share of impressions that watched 3 seconds, across a set of ads. */
+export function hookRate(client: Client, adIds: string[]): number | null {
+  const ads = client.ads.filter((a) => adIds.includes(a.id));
+  const shown = ads.reduce((s, a) => s + a.impressions, 0);
+  return shown > 0 ? ads.reduce((s, a) => s + a.impressions * a.hookRate, 0) / shown : null;
+}
+
+/** Hook rate, for tests of the opening only. Shown under the numbers. Never used for the verdict. */
+export function hookSentence(client: Client, r: HypothesisResult, h: Hypothesis): string {
+  if (h.variable !== "open") return "";
+  const a = hookRate(client, r.a.adIds);
+  const b = hookRate(client, r.b.adIds);
+  if (a === null || b === null) return "";
+  return `Hook rate: ${pct(a)} watched past 3 seconds on ${r.a.label}, ${pct(b)} on ${r.b.label}. It shows which open stops people, not which one sells. The verdict rests on purchases.`;
 }
 
 export function flagSentence(flag: Flag, r: HypothesisResult, h: Hypothesis | undefined): string {

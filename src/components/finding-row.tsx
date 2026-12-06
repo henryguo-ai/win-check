@@ -40,8 +40,10 @@ import {
   finding,
   FLAG_TITLE,
   flagSentence,
+  hookSentence,
   int,
   money,
+  readTimeSentence,
   reading,
   type Reading,
   sizingSentence,
@@ -427,6 +429,8 @@ export function TestRow({
   const sizing = sizingSentence(result);
   const solid = solidLines(result, hypothesis);
   const rerun = cost && cost.rerunAds.length > 0 ? cost.rerunAds.length : 0;
+  const readTime = readTimeSentence(client, result);
+  const hook = hookSentence(client, result, hypothesis);
 
   // Client statements tied to this test that no flag has already shown.
   const flagged = new Set(result.flags.map((f) => ("factId" in f ? f.factId : "")));
@@ -451,7 +455,7 @@ export function TestRow({
       }
       reason={
         <>
-          {found.headline} {found.reason}
+          {found.headline} {found.reason} {readTime}
         </>
       }
       notes={
@@ -481,6 +485,7 @@ export function TestRow({
             {chance} {sizing}
           </p>
         )}
+        {hook && <p className="mt-1.5 text-small text-text-secondary">{hook}</p>}
         {solid.length > 0 && (
           <ul className="mt-2 grid list-disc gap-1 pl-4 text-small text-text-secondary">
             {solid.map((line) => (

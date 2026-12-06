@@ -282,7 +282,7 @@ export function Workbench({
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-border pb-3">
         <div className="flex flex-wrap items-baseline gap-x-3">
           <h1 className="text-lead font-medium tracking-[-0.01em] text-text">Win Check</h1>
-          <span className="text-small text-text-muted">For creative strategists: find the real wins, then plan the next round.</span>
+          <span className="text-small text-text-muted">For the strategist writing the next brief: which wins are real, and what to make next.</span>
         </div>
         <p className="flex flex-wrap items-baseline gap-x-4 text-small">
           <Link href="/tests" className="inline-flex items-center gap-1 font-medium text-accent hover:underline">
@@ -447,7 +447,7 @@ export function Workbench({
               <Button
                 onClick={async () => {
                   try {
-                    await navigator.clipboard.writeText(planAsText(client, plan, funding?.costs));
+                    await navigator.clipboard.writeText(planAsText(client, plan, run.extraction, results, funding?.costs));
                     setCopied(true);
                     setTimeout(() => setCopied(false), 2000);
                   } catch {
