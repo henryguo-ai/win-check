@@ -55,19 +55,31 @@ export async function askModel<Schema extends z.ZodType>(opts: {
     }
     return message.parsed_output as z.infer<Schema>;
   } catch (err) {
-    if (err instanceof ModelError) throw err;
-    if (err instanceof Anthropic.AuthenticationError) {
-      throw new ModelError("The API key on this deployment was rejected.", 503);
-    }
-    if (err instanceof Anthropic.RateLimitError) {
-      throw new ModelError("The model is rate limited right now. Wait a minute and try again.", 429);
-    }
-    if (err instanceof Anthropic.APIConnectionError) {
-      throw new ModelError("Could not reach the model. Try again.", 502);
-    }
-    if (err instanceof Anthropic.APIError) {
-      throw new ModelError(`The model returned an error (${err.status ?? "unknown"}). Try again.`, 502);
-    }
-    throw new ModelError("Something went wrong while asking the model.", 500);
+    throw toModelError(err);
   }
+}
+
+/** Turns whatever the model call threw into a message a visitor can act on. */
+export function toModelError(err: unknown): ModelError {
+  if (err instanceof ModelError) return err;
+  if (err instanceof Anthropic.AuthenticationError) {
+    return new ModelError("The API key on this deployment was rejected.", 503);
+  }
+  if (err instanceof Anthropic.RateLimitError) {
+    return new ModelError("The model is rate limited right now. Wait a minute and try again.", 429);
+  }
+  if (err instanceof Anthropic.APIConnectionError) {
+    return new ModelError("Could not reach the model. Try again.", 502);
+  }
+  if (err instanceof Anthropic.APIError && err.status === 400 && /credit balance|usage limit|spend limit/i.test(err.message)) {
+    // Trying again would fail the same way until the limit resets.
+    return new ModelError("Live runs are paused: this demo reached its spending cap.", 503);
+  }
+  if (err instanceof Anthropic.APIError && err.status === 529) {
+    return new ModelError("The model is busy right now. Try again in a minute.", 503);
+  }
+  if (err instanceof Anthropic.APIError) {
+    return new ModelError(`The model returned an error (${err.status ?? "unknown"}). Try again.`, 502);
+  }
+  return new ModelError("Something went wrong while asking the model.", 500);
 }

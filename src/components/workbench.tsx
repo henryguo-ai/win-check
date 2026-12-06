@@ -204,26 +204,35 @@ export function Workbench({
     setOverrides((all) => ({ ...all, [clientId]: { ...all[clientId], [hypothesisId]: o } }));
   }
 
-  async function draft(id: string, extraction: Extraction, note: Run["note"], withOverrides: Overrides, meta: RunMeta, read = false) {
-    setStatus({ step: "drafting", since: Date.now(), read });
+  async function draft(
+    id: string,
+    extraction: Extraction,
+    note: Run["note"],
+    withOverrides: Overrides,
+    meta: RunMeta,
+    read: { docs: number } | null = null,
+  ) {
+    setStatus({ step: "drafting", since: Date.now(), read: read !== null, docs: read?.docs });
     const active = Object.fromEntries(Object.entries(withOverrides).filter(([, v]) => v));
     const res = await post<{ plan: Plan; meta: RunMeta }>("/api/plan", { clientId: id, note, extraction, overrides: active });
+    // The page swaps to the new run only once both steps are back.
     setRuns((all) => ({
       ...all,
       [id]: { extraction, plan: res.plan, meta: { ...meta, ranAt: res.meta.ranAt }, note, draftedWith: JSON.stringify(withOverrides) },
     }));
+    // A new reading has new test ids, so earlier calls by the strategist no longer apply.
+    if (read) setOverrides((all) => ({ ...all, [id]: {} }));
     setStatus({ step: "idle" });
   }
 
   async function readAndDraft(note: Run["note"]) {
     const id = clientId;
     try {
-      setStatus({ step: "reading", since: Date.now(), docs: base.docs.length + (note ? 1 : 0) });
+      const docs = base.docs.length + (note ? 1 : 0);
+      setStatus({ step: "reading", since: Date.now(), docs });
       const res = await post<{ extraction: Extraction; meta: RunMeta }>("/api/extract", { clientId: id, note });
-      // A new reading has new test ids, so earlier calls by the strategist no longer apply.
-      setOverrides((all) => ({ ...all, [id]: {} }));
-      setRuns((all) => ({ ...all, [id]: { extraction: res.extraction, plan: null, meta: res.meta, note, draftedWith: "{}" } }));
-      await draft(id, res.extraction, note, {}, res.meta, true);
+      // The last full run stays on the page until the plan is back, so a failed second step leaves a plan to read.
+      await draft(id, res.extraction, note, {}, res.meta, { docs });
     } catch (err) {
       setStatus({ step: "error", message: err instanceof Error ? err.message : "The run failed. Try again." });
     }
@@ -511,7 +520,7 @@ export function Workbench({
 
         {status.step === "error" && (
           <p role="alert" className="mt-2 rounded-lg border border-critical bg-critical-soft px-4 py-2.5 text-small text-critical">
-            {status.message} What is on the page is the last reading that finished.
+            {status.message} The page still shows the last full run.
           </p>
         )}
 

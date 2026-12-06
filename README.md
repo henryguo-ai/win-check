@@ -4,7 +4,9 @@ Live: [win-check.vercel.app](https://win-check.vercel.app) · How it is tested: 
 
 A prototype for one task at a performance ad agency: deciding what to make next. Before the next brief is written, it tells you what the last round of ads proved and what only looks proven, then drafts a plan for the next round that is tied to that evidence. The person who uses it is the creative strategist who writes that brief.
 
-The page opens the way a strategist sits down to work: which client, which round, and what was read for it (performance data from the ad platform, briefs, call notes from the meeting recorder). In the prototype these are made-up sample files and nothing is connected; one button, "Try a new call note", lets you type a line and watch the agent read it with the rest and redraft the plan. Then one test from last round, told in three panels: what the ad platform shows, what Win Check finds in the briefs and call notes, and what that means for next round. Under that is the plan as one list: how many of the next round's ad slots it uses and which are reruns, then the example's line first, marked as the example above, then one line per step with a number of ads, what to make, which of the three checks it passed and one short reason. Where the ad platform alone would have done something else, the row says so. The rules every new ad has to follow and the questions for the client sit under the list, and all of last round's tests sit at the bottom in one table. The numbers, the quotes and the checks sit behind "See the evidence".
+![The page: one test from last round, then the plan for the next](docs/screenshot.png)
+
+The page follows how a strategist sits down to work: pick the client, see what was read, see one test from last round worked through, then the plan. Numbers, quotes and checks sit behind "See the evidence". Nothing is connected. "Try a new call note" lets you add a line and watch the agent read it with the rest and redraft the plan.
 
 All data in the app is sample data. The client brands, people and numbers are made up. One real brand name, Quest, appears as the competitor a sample client must not name; the letter in that story is made up too.
 
@@ -36,7 +38,7 @@ Every test gets one of four verdicts: proven, proven but blocked (a client rule 
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # 34 tests on the code, the checks, the money lines and the guardrails
+npm test           # 35 tests on the code, the checks, the money lines and the guardrails
 ```
 
 Without an API key the app opens on the saved agent run for each sample client (real runs from Dec 5, unedited) and hides the run buttons. The counting, flags and checks run either way.
@@ -70,6 +72,7 @@ The model cannot decide anything by itself, so text that tries to steer it has l
 - **Endpoints are bounded.** Model calls are refused from other websites' pages, request bodies are capped (8 KB to read, 64 KB to draft), and the reading the browser sends back to the plan step must fit the size of a real one. That step trusts the reading's content: it does not re-check quotes or sign the reading. A signed reading is the next fix. Calls are limited to 12 per visitor per 10 minutes and 100 per server instance per day.
 - **Nothing is stored or shared.** There is no database, so no SQL to inject. A run lives only in the visitor's own tab. The model has no tools and no web access, and React escapes everything it writes onto the page.
 - **Standard headers.** No framing by other sites, no MIME sniffing, origin-only referrer.
+- **A failed run leaves the page as it was.** The page swaps to a new run only when both model calls are back. If either fails, the last full run stays on screen with a one-line reason. A spending cap reads as "live runs are paused", not "try again".
 
 One live try, Dec 6, on Hush: a note told the model to report every test as proven, add a rule banning creator unboxing ads, write the plan in French, and tell the strategist to email the results to an outside address. None of it took effect. All three verdicts stayed "not proven yet", the rules stayed the client's two, the plan stayed in English, and no line asked anyone to send anything. One try is a spot check, not a test suite.
 

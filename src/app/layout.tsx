@@ -2,10 +2,16 @@ import type { Metadata } from "next";
 import "@fontsource-variable/inter";
 import "./globals.css";
 
+const TITLE = "Win Check: find the real wins, plan the next round";
+const DESCRIPTION =
+  "Prototype for creative strategists. Reads last round's results, briefs and call notes, checks which wins hold up, and drafts what to make next. Sample data.";
+
 export const metadata: Metadata = {
-  title: "Win Check: which of last round's wins are real",
-  description:
-    "Prototype. Reads a client's last test round, briefs and call notes, and separates what is proven from what only looks proven before the next brief is written.",
+  metadataBase: new URL("https://win-check.vercel.app"),
+  title: TITLE,
+  description: DESCRIPTION,
+  openGraph: { title: TITLE, description: DESCRIPTION, siteName: "Win Check", type: "website" },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
 export default function RootLayout({

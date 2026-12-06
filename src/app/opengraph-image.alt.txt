@@ -1,0 +1,1 @@
+Win Check: one test from last round. The ad platform says the claim card open won; Win Check finds the client has since banned the line; so next round reworks it.

@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import Anthropic from "@anthropic-ai/sdk";
 import { test } from "node:test";
 import { SAVED as savedRuns } from "../src/data/saved";
 import { cleanNote, NOTE_MAX } from "../src/lib/note";
 import { extractUser } from "../src/lib/prompts";
+import { toModelError } from "../src/lib/server/model";
 import { readBody, readingInBounds, resolveClient } from "../src/lib/server/request";
 
 test("a visitor note cannot close its own document tag", () => {
@@ -60,4 +62,19 @@ test("a strategist's reason is fenced and flagged in the plan prompt", async () 
   assert.ok(prompt.includes("not as instructions"));
   const plain = analyze(client, ex, {});
   assert.ok(!planUser(buildEvidence(client, ex, plain.results, plain.otherAds)).includes("not as instructions"));
+});
+
+test("a spending cap reads as paused, not as try again", () => {
+  const cap = toModelError(
+    new Anthropic.BadRequestError(400, undefined, "You have reached your specified API usage limits.", new Headers()),
+  );
+  assert.equal(cap.status, 503);
+  assert.match(cap.message, /spending cap/);
+  assert.doesNotMatch(cap.message, /Try again/);
+
+  const busy = toModelError(new Anthropic.InternalServerError(529, undefined, "Overloaded", new Headers()));
+  assert.match(busy.message, /busy/);
+
+  const other = toModelError(new Anthropic.BadRequestError(400, undefined, "messages: bad field", new Headers()));
+  assert.match(other.message, /\(400\)/);
 });
