@@ -13,6 +13,7 @@ import { ChecksList } from "./checks-list";
 import { AskRow, TestRow } from "./finding-row";
 import { Quote, shortDate } from "./quote";
 import { SourceDrawer } from "./source-drawer";
+import { Sources, type SourcePanel } from "./sources";
 import { Button } from "./ui/button";
 
 export type Run = {
@@ -31,9 +32,6 @@ const NOTE_ID = "added-note";
 const NOTE_MAX = 1500;
 const FACT_ORDER: ClientFact["kind"][] = ["constraint", "context_event", "request", "belief"];
 
-/** What the tool reads, checks and gives back. Shown once at the top so a first-time reader knows what they are looking at. */
-const SOURCES = ["Performance data", "briefs", "call notes"];
-const CHECKS = ["Enough purchases?", "A fair test?", "Still allowed?"];
 /** Lines a visitor can add with one press. Each one was run on the deployed app and changed the list. Only for the client it was run on. */
 const NOTE_EXAMPLES: Record<string, string[]> = {
   northpeak: [
@@ -83,6 +81,7 @@ export function Workbench({
   const [source, setSource] = useState<SourceRef | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
   const [copied, setCopied] = useState(false);
+  const [panel, setPanel] = useState<SourcePanel>(null);
 
   useEffect(() => {
     fetch("/api/status")
@@ -139,6 +138,7 @@ export function Workbench({
     setStatus({ step: "idle" });
     setNoteDraft("");
     setCopied(false);
+    setPanel(null);
     window.history.replaceState(null, "", `?client=${id}`);
   }
 
@@ -220,8 +220,6 @@ export function Workbench({
     for (const test of tests) if (!covered.has(test.h.id)) out.push({ kind: "test", h: test.h, r: test.r, item: null });
     return out;
   }, [plan, tests]);
-  const briefs = client.docs.filter((d) => d.kind === "brief").length;
-  const notes = client.docs.length - briefs;
   const rules = facts.filter((f) => f.kind === "constraint");
   const used = plan ? plan.items.reduce((s, i) => s + i.slots, 0) : 0;
   const allChecks = [...readingChecks, ...(enforced?.checks ?? [])];
@@ -229,15 +227,30 @@ export function Workbench({
   // A plan that is waiting for a redraft fails the checks by design. The notice above the tests covers it.
   const alarm = failed.length > 0 && !stale;
 
+  // After a run with an added note: how the verdicts and the list differ from the saved run the page opened on.
+  const change = useMemo(() => {
+    const before = initialRuns[clientId];
+    if (!run.note || !plan || !before) return null;
+    const was = verdictCounts(analyze(base, before.extraction, {}).results);
+    const now = verdictCounts(results);
+    const parts = now
+      .map((v) => ({ label: v.label, now: v.count, was: was.find((w) => w.label === v.label)?.count ?? 0 }))
+      .filter((v) => v.now !== v.was)
+      .map((v) => `${v.label}: was ${v.was}, now ${v.now}.`);
+    const linesWas = before.plan?.items.length ?? 0;
+    const linesNow = plan.items.length;
+    if (linesWas > 0 && linesNow !== linesWas) parts.push(`The list has ${linesNow} lines, ${linesNow > linesWas ? "up" : "down"} from ${linesWas}.`);
+    return parts.length > 0 ? parts.join(" ") : "No verdict changed. The list below was redrafted with the note in view.";
+  }, [initialRuns, clientId, run.note, plan, base, results]);
+
   return (
     <main className="mx-auto max-w-[1040px] px-5 pt-4 pb-20 sm:px-8">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-border pb-3">
-        <p className="flex flex-wrap items-baseline gap-x-3">
-          <span className="text-lead font-medium tracking-[-0.01em] text-text">Win Check</span>
-          <span className="text-small text-text-muted">A prototype for creative strategists</span>
-        </p>
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <h1 className="text-lead font-medium tracking-[-0.01em] text-text">Win Check</h1>
+          <span className="text-small text-text-muted">For creative strategists: find the real wins, then plan the next round.</span>
+        </div>
         <p className="flex flex-wrap items-baseline gap-x-4 text-small">
-          <span className="text-text-muted">Sample data. Brands, people and numbers are made up.</span>
           <Link href="/tests" className="inline-flex items-center gap-1 font-medium text-accent hover:underline">
             How it is tested
             <ArrowRight size={14} aria-hidden="true" className="self-center" />
@@ -245,30 +258,10 @@ export function Workbench({
         </p>
       </div>
 
-      <header className="mt-6">
-        <h1 className="text-display font-normal tracking-[-0.025em] text-text sm:text-hero">
-          Find the real wins, then plan the next round.
-        </h1>
-        <ol aria-label="What this tool does" className="mt-4 grid gap-x-8 gap-y-2 border-y border-border py-3 text-small md:grid-cols-3">
-          <li>
-            <span className="font-medium text-accent">1 / Reads</span>{" "}
-            <span className="text-text">{SOURCES.join(", ").toLowerCase()}</span>
-          </li>
-          <li>
-            <span className="font-medium text-accent">2 / Checks every win</span>{" "}
-            <span className="text-text">{CHECKS.join(" ")}</span>
-          </li>
-          <li>
-            <span className="font-medium text-accent">3 / Gives you</span>{" "}
-            <span className="text-text">next round&apos;s list: how many ads, what to make, why</span>
-          </li>
-        </ol>
-      </header>
-
-      <div className="mt-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="mt-5">
         <div>
           <p id="clients-label" className={EYEBROW}>
-            Pick a sample client
+            Client
           </p>
           <div role="tablist" aria-labelledby="clients-label" className="mt-2 flex flex-wrap gap-2">
             {clients.map((c) => {
@@ -294,61 +287,49 @@ export function Workbench({
             })}
           </div>
         </div>
-        <p className="max-w-[440px] text-small text-text-muted lg:text-right">
-          {base.category}. {base.round.label}: {int(base.ads.length)} ads, {money(totals.spend)} spent, {int(totals.purchases)}{" "}
-          purchases. Target {money(base.targetCpa)} per purchase. Read: {briefs} {briefs === 1 ? "brief" : "briefs"}, {notes} call{" "}
-          {notes === 1 ? "note" : "notes"}.
+        <p className="mt-2.5 text-small text-text-muted">
+          {base.category}. {base.round.label} ended {shortDate(base.round.end)}: {int(base.ads.length)} ads, {money(totals.spend)}{" "}
+          spent, {int(totals.purchases)} purchases. Target {money(base.targetCpa)} per purchase. Next round: {base.nextRoundSlots} ads.
         </p>
       </div>
 
-      {canRun && (
-        <form
-          className="mt-5 rounded-lg bg-accent-soft p-4 sm:p-5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const text = noteDraft.trim();
-            if (!text) return;
-            const now = new Date();
-            const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-            readAndDraft({ date, text });
-          }}
-        >
-          <label htmlFor="note" className="block text-title font-medium tracking-[-0.01em] text-text">
-            Try it: add a line from a new client call
-          </label>
-          <p className="mt-0.5 text-small text-text-secondary">
-            In real use, call notes come in from your meeting recorder. Here you add one line by hand, to see how the
-            checks and the list react when the client says something new. One run takes about a minute.
+      <Sources
+        client={client}
+        addedNoteId={NOTE_ID}
+        panel={panel}
+        onPanel={setPanel}
+        canRun={canRun}
+        busy={busy}
+        examples={NOTE_EXAMPLES[base.id] ?? []}
+        noteDraft={noteDraft}
+        noteMax={NOTE_MAX}
+        onNoteDraft={setNoteDraft}
+        onSimulate={(text) => {
+          const now = new Date();
+          const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+          setPanel(null);
+          readAndDraft({ date, text });
+        }}
+        onOpenDoc={(docId) => setSource({ docId, quote: "" })}
+      />
+
+      {busy && (
+        <p role="status" className="mt-3 flex items-center gap-2 rounded-lg bg-accent-soft px-4 py-2.5 text-small text-text">
+          <LoaderCircle size={14} className="shrink-0 animate-spin" aria-hidden="true" />
+          {status.step === "reading"
+            ? `The AI is reading ${client.docs.length} documents. This takes up to a minute.`
+            : "The counting is done. The AI is drafting the plan."}
+        </p>
+      )}
+
+      {!busy && run.note && change && (
+        <div role="status" className="mt-3 rounded-lg border border-accent bg-accent-soft px-4 py-3">
+          <p className="text-body font-medium text-text">Re-checked with the note you added</p>
+          <p className="mt-0.5 text-small text-text-secondary">&ldquo;{run.note.text}&rdquo;</p>
+          <p className="mt-1.5 text-small text-text">
+            <span className="font-medium">What changed:</span> {change}
           </p>
-          <div className="mt-3 flex flex-wrap gap-1.5 empty:hidden">
-            {(NOTE_EXAMPLES[client.id] ?? []).map((example) => (
-              <button
-                key={example}
-                type="button"
-                disabled={busy}
-                onClick={() => setNoteDraft(example)}
-                className="rounded-full border border-mark-soft bg-surface px-3 py-1 text-left text-small text-accent-hover hover:border-accent disabled:text-text-muted"
-              >
-                {example}
-              </button>
-            ))}
-          </div>
-          <div className="mt-2 flex flex-wrap items-start gap-2">
-            <textarea
-              id="note"
-              value={noteDraft}
-              onChange={(e) => setNoteDraft(e.target.value)}
-              maxLength={NOTE_MAX}
-              rows={2}
-              placeholder={NOTE_EXAMPLES[client.id] ? "Pick a line above, or type your own." : "For example, a new rule from their legal team, or a new ask."}
-              className="min-w-[240px] flex-1 rounded-md border border-border-strong bg-surface p-2 text-body placeholder:text-text-muted"
-            />
-            <Button type="submit" variant="primary" disabled={!noteDraft.trim() || busy}>
-              <Play size={15} aria-hidden="true" />
-              Add it and run the AI
-            </Button>
-          </div>
-        </form>
+        </div>
       )}
 
       {alarm && (
@@ -359,9 +340,9 @@ export function Workbench({
         </p>
       )}
 
-      <section aria-labelledby="proved-title" className="mt-8">
+      <section aria-labelledby="proved-title" className="mt-7">
         <p className={EYEBROW}>What {base.round.label} proved</p>
-        <h2 id="proved-title" className="mt-1 text-lead font-normal tracking-[-0.015em] text-text sm:text-display">
+        <h2 id="proved-title" className="mt-1 text-display font-normal tracking-[-0.025em] text-text sm:text-hero">
           {headlineSentence(results)}
         </h2>
         {results.length > 0 && (
