@@ -43,7 +43,7 @@ test("at Round 1's budget, Hush shoots the gifting ads and new ideas, and both r
     ["new_bet", "ideas:4"],
   );
   assert.deepEqual(f.waits.map((c) => c.item.hypothesisId), ["h1", "h3"]);
-  assert.match(dashboardCostSentence(client, results, plan), /4 of the next 8 ads behind a win that is not proven\./);
+  assert.match(dashboardCostSentence(client, results, plan), /4 of the next 8 ads would make more of a win that is not proven\./);
 });
 
 test("a retest that changes a second variable needs new ads", () => {

@@ -26,7 +26,7 @@ export function paybackRounds(r: HypothesisResult): number | null {
  */
 export const CLIENT_PAYS_ROUNDS = 6;
 
-/** A rerun the account's own money doesn't justify: it goes ahead only if the client pays for the proof. */
+/** A rerun the account's own money doesn't justify: it goes ahead only if the client adds budget for the proof. */
 export function clientPays(r: HypothesisResult | undefined, action: PlanAction): boolean {
   if (!r || action !== "retest") return false;
   const rounds = paybackRounds(r);
@@ -231,7 +231,7 @@ export function fundingOrder(client: Client, results: HypothesisResult[], facts:
     used,
     /** Slots that rerun last round's ads: they need money, not a shoot. */
     rerun: costs.reduce((s, c) => s + (c.rerunAds.length > 0 ? c.item.slots : 0), 0),
-    /** Rerun slots that go ahead only if the client pays for the proof. */
+    /** Rerun slots that go ahead only if the client adds budget for the proof. */
     clientPays: costs.reduce((s, c) => s + (c.rerunAds.length > 0 && c.clientPays ? c.item.slots : 0), 0),
     open,
     planSpend: costs.reduce((s, c) => s + c.spend, 0),

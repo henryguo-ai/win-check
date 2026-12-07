@@ -52,7 +52,7 @@ export function buildEvidence(
         ? { call: r.override.call.replaceAll("_", " "), reason: r.override.reason }
         : null,
       allowedActions: r.allowedActions,
-      // Same rule the page marks with "only if the client pays". Said in words,
+      // Same rule the page marks with "only if the client adds budget". Said in words,
       // with no new number, so the draft has nothing to round.
       retestOnlyIfClientPays: (paybackRounds(r) ?? 0) >= CLIENT_PAYS_ROUNDS,
     };

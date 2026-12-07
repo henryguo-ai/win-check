@@ -36,6 +36,8 @@ import {
   cap,
   chanceSentence,
   CHECK_NAMES,
+  checkSays,
+  orList,
   checksFor,
   type CheckState,
   FACT_KIND_LABEL,
@@ -108,7 +110,7 @@ function ChecksLine({ states, tone }: { states: [CheckState, CheckState, CheckSt
             )}
           >
             <Icon size={15} aria-hidden="true" className={cn("shrink-0", state === "pass" && "text-good")} />
-            {CHECK_NAMES[i]}
+            {checkSays(i as 0 | 1 | 2, state)}
             <span className="sr-only">
               {state === "pass" ? ": passed" : state === "fail" ? ": failed" : state === "look" ? ": check a client rule" : ": nothing to check"}
             </span>
@@ -212,7 +214,7 @@ function StepDetail({ item, allowed }: { item: PlanItem | null; allowed?: Hypoth
       )}
       {allowed && allowed.length > 0 && (
         <p className={cn("text-label text-text-muted", item && "mt-2")}>
-          The evidence allows: {allowed.map((a) => ACTION_LABEL[a].toLowerCase()).join(", ")}.
+          Next steps the evidence allows: {orList(allowed.map((a) => ACTION_LABEL[a].toLowerCase()))}.
         </p>
       )}
     </section>

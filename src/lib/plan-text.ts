@@ -1,6 +1,6 @@
 import type { LineCost } from "./money";
 import type { Client, Extraction, HypothesisResult, Plan } from "./types";
-import { ACTION_LABEL, adsCount, CHECK_NAMES, checksFor, finding, headlineSentence, money, nameTests, reading } from "./words";
+import { ACTION_LABEL, adsCount, checkSays, checksFor, finding, headlineSentence, money, nameTests, reading } from "./words";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const day = (iso: string) => {
@@ -41,14 +41,14 @@ export function planAsText(
     const cost = costs.find((c) => c.item === item);
     const rerun = cost?.rerunAds ?? [];
     const count =
-      rerun.length > 0 ? `rerun ${rerun.join(", ")}, ${cost?.clientPays ? "only if the client pays" : "no shoot"}` : adsCount(item.slots);
+      rerun.length > 0 ? `rerun ${rerun.join(", ")}, ${cost?.clientPays ? "only if the client adds budget" : "no shoot"}` : adsCount(item.slots);
     lines.push(`${i + 1}. ${ACTION_LABEL[item.action]}: ${item.title} (${count})`);
     const h = item.hypothesisId ? extraction.hypotheses.find((x) => x.id === item.hypothesisId) : undefined;
     const r = h ? results.find((x) => x.hypothesisId === h.id) : undefined;
     if (h && r) {
       const f = finding(r, h, extraction.facts);
-      const failed = CHECK_NAMES.filter((_, k) => checksFor(r)[k] === "fail").map((n) => n.toLowerCase());
-      lines.push(`   Result: ${reading(r).label}. ${f.pair ? `${f.pair} ${f.basis}` : f.basis}.${failed.length ? ` Failed: ${failed.join(", ")}.` : ""}`);
+      const failed = checksFor(r).flatMap((state, k) => (state === "fail" ? [checkSays(k as 0 | 1 | 2, state)] : []));
+      lines.push(`   Result: ${reading(r).label}. ${f.pair ? `${f.pair} ${f.basis}` : f.basis}.${failed.length ? ` ${failed.join(". ")}.` : ""}`);
     }
     lines.push(`   Make: ${nameTests(item.whatToMake, extraction.hypotheses)}`);
     lines.push(`   Why: ${nameTests(item.why, extraction.hypotheses)}`);
@@ -60,6 +60,11 @@ export function planAsText(
     if (from) lines.push(`   From: ${from}`);
     lines.push("");
   });
+  const open = Math.max(0, client.nextRoundSlots - plan.items.reduce((s, i) => s + i.slots, 0));
+  if (open > 0) {
+    lines.push(`${plan.items.length + 1}. Open: ${adsCount(open)} for new ideas. No test or client ask fills them.`);
+    lines.push("");
+  }
   if (plan.openQuestions.length > 0) {
     lines.push("Ask the client first");
     for (const q of plan.openQuestions) lines.push(`- ${nameTests(q, extraction.hypotheses)}`);

@@ -197,11 +197,27 @@ function computedReading(r: HypothesisResult): Reading {
   };
 }
 
+/** "a", "a or b", "a, b or c". */
+export function orList(xs: string[]): string {
+  return xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}`;
+}
+
 /** "look": a rule may apply and the code could not place it. A person has to check. */
 export type CheckState = "pass" | "fail" | "look" | "na";
 
 /** The three checks every test goes through, in the order the page names them. */
 export const CHECK_NAMES = ["Enough purchases", "A fair test", "Still allowed"] as const;
+
+/** What each check is called once it has a result, so a mark never reads as a double negative. */
+const CHECK_SAYS: Record<CheckState, readonly [string, string, string]> = {
+  pass: CHECK_NAMES,
+  fail: ["Too few purchases", "Not a fair test", "Banned by the client"],
+  look: ["Enough purchases", "A fair test", "A client rule may apply"],
+  na: ["Enough purchases", "A fair test", "No winner to check"],
+};
+export function checkSays(i: 0 | 1 | 2, state: CheckState): string {
+  return CHECK_SAYS[state][i];
+}
 
 /**
  * How one test did on each of the three checks. "na" means the check has
@@ -459,9 +475,9 @@ export function shortReason(r: HypothesisResult, action?: PlanAction): string {
         // When the proof costs more than the answer is worth for a while, say so on the line, not only in the evidence.
         const rounds = paybackRounds(r);
         if (rounds !== null && rounds >= CLIENT_PAYS_ROUNDS) {
-          const pays = `It pays back in ${rounds > 20 ? "more than 20" : `about ${int(rounds)}`} rounds`;
+          const pays = `Picking the better ad earns that back only after ${rounds > 20 ? "more than 20" : `about ${int(rounds)}`} rounds`;
           if (action === "stop") return `${cost} ${pays}, so it stops here.`;
-          if (action === "retest") return `${cost} ${pays}, so it runs only if the client pays.`;
+          if (action === "retest") return `${cost} ${pays}, so it runs only if the client adds budget.`;
           return `${cost} ${pays}, so it's the client's call.`;
         }
         return cost;
@@ -469,7 +485,7 @@ export function shortReason(r: HypothesisResult, action?: PlanAction): string {
       return "Too few purchases to tell a real gap from luck.";
     }
     case "same":
-      return `Any real gap is under ${pct(widestGap(r))}.`;
+      return `Any gap is under ${pct(widestGap(r))}, too small to plan around.`;
     case "not_clean": {
       const f = flag("confounded_design", "uneven_context", "different_dates", "uneven_spend");
       return f ? `${FLAG_TITLE[f.type]}.` : "";
@@ -497,7 +513,7 @@ export function platformLine(client: Client, results: HypothesisResult[], plan: 
   if (d.movedSlots === 0) return call;
   const kinds = new Set(d.moved.filter((m) => m.slots > 0).map((m) => (m.why === "banned" ? "banned" : "not proven")));
   const what = kinds.size === 2 ? "banned or not proven" : [...kinds][0];
-  return `${call} That puts ${int(d.movedSlots)} of the next ${int(client.nextRoundSlots)} ads behind a win that is ${what}.`;
+  return `${call} Following it, ${int(d.movedSlots)} of the next ${int(client.nextRoundSlots)} ads would make more of a win that is ${what}.`;
 }
 
 /** The page's one-line answer: how many of last round's tests gave a win that can be built on. */
@@ -576,7 +592,7 @@ export function solidLines(r: HypothesisResult, h: Hypothesis | undefined): stri
     const pays =
       rounds < 1.5 ? "in about a round" : rounds > 20 ? "in more than 20 rounds" : `in about ${int(rounds)} rounds`;
     out.push(
-      `Proof costs about ${money(r.moreSpendNeeded)}. At this client's spend, knowing the answer is worth about ${money(r.worthPerRound)} a round, so it pays back ${pays}.`,
+      `Proof costs about ${money(r.moreSpendNeeded)}. At this client's spend, picking the better ad is worth about ${money(r.worthPerRound)} a round, so it earns the proof back ${pays}.`,
     );
   }
   return out;
@@ -670,7 +686,7 @@ export function dashboardCostSentence(client: Client, results: HypothesisResult[
       const what = kinds.size === 2 ? "banned or not proven" : [...kinds][0];
       const which = d.leads === results.length ? `all ${d.leads}` : `those ${d.leads}`;
       parts.push(
-        `Building on ${which} would put ${d.movedSlots} of the next ${client.nextRoundSlots} ads behind a win that is ${what}.`,
+        `Building on ${which}, ${d.movedSlots} of the next ${client.nextRoundSlots} ads would make more of a win that is ${what}.`,
       );
     }
   }
@@ -708,10 +724,10 @@ export function planShape(client: Client, f: Funding) {
     `${f.used} of ${client.nextRoundSlots} ads planned`,
     f.rerun > 0
       ? f.clientPays === f.rerun
-        ? `${f.rerun} ${f.rerun === 1 ? "is a rerun" : "are reruns"}, only if the client pays`
+        ? `${f.rerun} ${f.rerun === 1 ? "is a rerun" : "are reruns"}, only if the client adds budget`
         : `${f.rerun} ${f.rerun === 1 ? "is a rerun" : "are reruns"}, no shoot`
       : "",
-    f.clientPays > 0 && f.clientPays < f.rerun ? `${f.clientPays} only if the client pays` : "",
+    f.clientPays > 0 && f.clientPays < f.rerun ? `${f.clientPays} only if the client adds budget` : "",
     f.open > 0 ? `${f.open} open` : "",
   ]
     .filter(Boolean)

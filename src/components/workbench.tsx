@@ -276,9 +276,10 @@ export function Workbench({
   }, [results, facts]);
 
   // The one test the page opens with. Its line goes first in the plan, so the two read as one story.
+  // Picked from what the code found before any call of the strategist's, so making a call doesn't swap the example.
   const exampleCase = useMemo(
-    () => pickCase(results, run.extraction.hypotheses, plan?.items ?? []),
-    [results, run.extraction.hypotheses, plan],
+    () => pickCase(analyze(client, run.extraction, {}).results, run.extraction.hypotheses, plan?.items ?? []),
+    [client, run.extraction, plan],
   );
   const exampleId = exampleCase?.hypothesis.id ?? null;
 
@@ -507,7 +508,7 @@ export function Workbench({
               <>
                 <span className="inline-flex items-center gap-1.5">
                   <Bot size={14} aria-hidden="true" className="text-accent" />
-                  Drafted by the agent{run.meta.ranAt ? `, ${ranOn(run.meta)}` : ""}
+                  Drafted by the agent{run.meta.ranAt ? `, ${ranOn(run.meta)}` : ""} · verdicts, marks and numbers by code
                   {run.note ? ", with your note" : ""}
                 </span>
               </>
@@ -579,15 +580,15 @@ export function Workbench({
         {lines.length > 0 && (
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-text-muted">
             <span className="inline-flex items-center gap-1">
-              <CircleCheck size={13} aria-hidden="true" className="text-good" /> nothing in the files against it
+              <CircleCheck size={13} aria-hidden="true" className="text-good" /> passed
             </span>
             <span className="inline-flex items-center gap-1">
               <CircleX size={13} aria-hidden="true" className="text-serious" /> failed
             </span>
             <span className="inline-flex items-center gap-1">
-              <CircleHelp size={13} aria-hidden="true" className="text-caution" /> a client rule may apply, look
+              <CircleHelp size={13} aria-hidden="true" className="text-caution" /> look yourself
             </span>
-            <span>The agent can&apos;t see what nobody wrote down.</span>
+            <span>&quot;Still allowed&quot; means nothing in the files is against the winner. The agent can&apos;t see what nobody wrote down.</span>
           </p>
         )}
       </section>
@@ -640,7 +641,7 @@ export function Workbench({
         {platform && <p className="mt-2 text-body text-text-secondary sm:text-lead">{platform}</p>}
         {moved.length > 0 && (
           <details className="mt-1.5">
-            <summary className="cursor-pointer text-small text-accent hover:underline">See which ads move</summary>
+            <summary className="cursor-pointer text-small text-accent hover:underline">See which ads change, and why</summary>
             <div className="mt-2 max-w-[760px] overflow-x-auto rounded-lg border border-border bg-surface p-3">
               <table className="w-full min-w-[560px] border-collapse text-small">
                 <thead>
@@ -675,7 +676,7 @@ export function Workbench({
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="inline-flex items-center gap-1.5">
             <ShieldCheck size={15} aria-hidden="true" className={failed.length === 0 ? "text-good" : "text-caution"} />
-            {allChecks.length - failed.length} of {allChecks.length} checks passed on every quote, number and step
+            {allChecks.length - failed.length} of {allChecks.length} checks on the agent&apos;s quotes, numbers and steps passed
           </span>
           <span className="inline-flex items-center gap-1.5">
             <FileText size={15} aria-hidden="true" />

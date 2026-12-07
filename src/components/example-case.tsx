@@ -96,6 +96,7 @@ export function ExampleCase({ client, facts, c }: { client: Client; facts: Clien
         <Panel icon={<Clapperboard size={18} aria-hidden="true" />} label="So next round">
           <p className="text-lead font-normal tracking-[-0.015em] text-text">{item ? item.title : read.label}</p>
           <p className="mt-2 flex flex-wrap items-center gap-2 text-small text-text-secondary">
+            <span className="text-text-muted">Last round&apos;s test:</span>
             <ReadingChip read={read} />
             {item && (
               <a href={`#test-${h.id}`} className="text-accent hover:underline">
