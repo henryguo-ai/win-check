@@ -8,7 +8,9 @@ A prototype for one task at a performance ad agency: deciding what to make next.
 
 The page follows how a strategist sits down to work: pick the client, see what was read, see one test from last round worked through, then the plan. Numbers, quotes and checks sit behind "See the evidence". Nothing is connected. "Try a new call note" lets you add a line and watch the agent read it with the rest and redraft the plan.
 
-All data in the app is sample data. The client brands, people and numbers are made up. One real brand name, Quest, appears as the competitor a sample client must not name; the letter in that story is made up too.
+All data in the app is sample data. The client brands, people and numbers are made up, and the competitor a sample client must not name is called "Brand X".
+
+Built with Claude Code, as the assignment allows. It wrote the code and is the author on every commit. I decided what to build and approved each change.
 
 ## The problem
 
@@ -52,13 +54,13 @@ Open `/tests` in the app. The sample data has 17 cases planted in it with known 
 - **Code only**: the code is handed a correct reading of the documents (a hand-written answer key) and has to reach the right verdict. `npm test` covers this plus the statistics and the guardrails. No AI is involved.
 - **AI**: the model reads the briefs and call notes, and what it read goes through the same code. From the page with a key set, press "Run the agent 3 times" on a client, or run `npx tsx scripts/eval.ts practice` and `npx tsx scripts/eval.ts exam`.
 
-**Practice and exam.** I wrote the cases, so a prompt adjusted until it passes them proves little. Northpeak and Hush (12 cases) are practice: change the prompt, run again, keep the change only if the score goes up. Daily Crunch (5 cases) is the exam. It is run after the prompt stops changing, and it is the score that counts. Its five cases are three false wins to catch, one real win to keep and one outside event that must not be over-flagged. The bar is every exam case right.
+**Practice and exam.** I wrote the cases, so a prompt adjusted until it passes them proves little. Northpeak and Hush (12 cases) are practice: change the prompt, run again, keep the change only if the score goes up. Daily Crunch (5 cases) is the exam. It is run once, after the prompt stops changing. Its five cases are three false wins to catch, one real win to keep and one outside event that must not be over-flagged. The bar is every exam case right.
 
 **Three runs.** The model can read the same call notes differently on two runs. Each case runs three times and counts only if it is right all three.
 
-**Result, Dec 5.** Practice 12 of 12 and exam 5 of 5, each right on all three runs, with 104 of 104 quotes found word for word in the documents. The first prompt draft passed practice, so the prompt was never changed and the exam was run once. These nine readings are saved in `src/data/saved-readings.json` and are what `/tests` opens on. The home page opens on one saved full run per client (`src/data/saved-runs.json`). Nothing in either file was edited by hand.
+**Result, Dec 5.** Practice 12 of 12 and exam 5 of 5, each right on all three runs, with 104 of 104 quotes found word for word in the documents. The first prompt draft passed practice, so the prompt was never changed and the exam was run once. These nine readings are saved in `src/data/saved-readings.json` and are what `/tests` opens on. The home page opens on one saved full run per client (`src/data/saved-runs.json`). The one edit to either file since: a real competitor's name, in the sample data and in what the agent wrote about it, was replaced with "Brand X". Nothing else was changed.
 
-**Can the scoring fail?** The `/tests` page also scores 21 readings I broke by hand, one fault each, from the saved AI readings. 19 fail and 2 still pass; the page lists which. A reading that maps every test right but takes nothing from the call notes scores 8 of 17. That check led to stricter scoring on Dec 5: a run that fails any check counts as wrong on every case. The saved AI runs still score 17 of 17. The broken readings are labeled as mine, not AI output (`src/data/controls.ts`).
+**Can the scoring fail?** The `/tests` page also scores 21 readings I broke by hand, one fault each, from the saved AI readings. 19 fail and 2 still pass; the page lists which. A reading that maps every test right but takes nothing from the call notes scores 8 of 17. That check led to stricter scoring on Dec 5: a run that fails any check counts as wrong on every case. The saved AI runs still score 17 of 17. The broken readings are labeled as made for the test, not output of the Win Check agent (`src/data/controls.ts`).
 
 **Limits.** The first prompt draft was written with all three clients in view, so this exam is weaker than one on a client the prompt has never seen. Seventeen cases, five of them in the exam, is a small set. A clean score here shows the method works on these cases. It is not a pass rate to quote.
 
@@ -107,6 +109,7 @@ The in-memory limits reset when an instance restarts. The hard cap on cost is se
 - Data is hard-coded. There is no upload and no connection to an ads platform. At TubeScience the inputs would be Dapper's results and Flawless's ruleset rather than files.
 - The plan's wording is checked for numbers and actions. Whether a strategist would sign it is judged by reading it.
 - Slack threads and full meeting-recorder transcripts have not been tried. The sample call notes are short and tidy.
+- Hush's tracking fault (purchases counted twice for six days) is flagged as an outside event, but costs per purchase and rerun estimates still use the platform's counts.
 - Hook rate is shown on tests of the opening seconds. Verdicts rest on purchases only.
 - The cost lines assume next round spends at this round's rate per ad. Reruns are priced at what each needs to be read.
 - Purchases are treated as independent events and spend as evenly paced across a flight. Good enough to separate "clearly real" from "clearly thin", not a substitute for a proper incrementality read.

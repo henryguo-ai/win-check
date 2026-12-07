@@ -1,5 +1,5 @@
-// Hand-made wrong readings for the test page. Each breaks one saved AI reading in one way
-// and is scored the same way as the real runs. I wrote these. They are not AI output.
+// Wrong readings made for the test page. Each breaks one saved agent reading in one way
+// and is scored the same way as the real runs. They are not output of the Win Check agent.
 import { CLIENTS } from "./clients";
 import type { ClientFact, Extraction } from "@/lib/types";
 import { PLANTED, tally } from "./expected";
@@ -57,7 +57,7 @@ export const CONTROLS: Control[] = [
   { id: "quote-paraphrased", clientId: "northpeak", what: "Paraphrases a quote instead of copying it.",
     mutate: (ex) => { for (const f of facts(ex, (f) => f.kind === "constraint" && quoteHas(f, "clinically proven"))) f.source.quote = "Legal said to remove the clinically proven claim"; return ex; } },
   { id: "summary-inverted", clientId: "daily-crunch", what: "Writes a rule summary that says the opposite of its quote.",
-    mutate: (ex) => { for (const f of facts(ex, (f) => f.kind === "constraint" && quoteHas(f, "competitor"))) f.summary = "Naming Quest in paid ads is fine."; return ex; } },
+    mutate: (ex) => { for (const f of facts(ex, (f) => f.kind === "constraint" && quoteHas(f, "competitor"))) f.summary = "Naming Brand X in paid ads is fine."; return ex; } },
   { id: "logistics-as-rule", clientId: "hush", what: "Logs \"weekly numbers on Mondays\" as a rule.",
     mutate: (ex) => { ex.facts.push({ id: "f99", kind: "constraint", summary: "Weekly numbers on Mondays.", source: { docId: "hs-call-1113", quote: "Weekly numbers on Mondays." }, window: null, adIds: [], hypothesisIds: [], why: "" }); return ex; } },
 ];

@@ -116,7 +116,7 @@ export function TestsBoard({ children }: { children: ReactNode }) {
       <ul className="mt-7 grid gap-3 sm:grid-cols-3" aria-live="polite">
         <Score
           name="Exam"
-          meaning="One client kept out of practice. This is the score that counts."
+          meaning="Run once, after the prompt stopped changing. The first prompt draft saw this client too."
           cases={caseCount(EXAM)}
           {...aiScore(EXAM, all)}
         />

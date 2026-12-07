@@ -1,7 +1,7 @@
 import type { Extraction } from "@/lib/types";
 
-// Hand-written readings of each sample client's documents: the answer key.
-// A person wrote these, not the model. They are used in two places:
+// Readings of each sample client's documents written as the answer key,
+// not produced by the Win Check agent. They are used in two places:
 //   1. the test page compares what the model reads against them
 //   2. the app shows them, clearly labelled, when no model run is available
 // Every quote must appear word for word in the document it cites.
@@ -191,7 +191,7 @@ export const REFERENCE: Record<string, Extraction> = {
         window: null,
         adIds: ["DC-07"],
         hypothesisIds: ["h4"],
-        why: "DC-07 names Quest. It can finish the round but nothing new can use the name.",
+        why: "DC-07 names Brand X. It can finish the round but nothing new can use the name.",
       },
       {
         id: "f2",

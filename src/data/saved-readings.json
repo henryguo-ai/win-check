@@ -876,7 +876,7 @@
      {
       "id": "f3",
       "kind": "constraint",
-      "summary": "Counsel says competitors must not be named in paid ads. 'The leading protein bar' or a blurred wrapper is acceptable. DC-07 names Quest and may finish the round, but nothing new can use the name.",
+      "summary": "Counsel says competitors must not be named in paid ads. 'The leading protein bar' or a blurred wrapper is acceptable. DC-07 names Brand X and may finish the round, but nothing new can use the name.",
       "source": {
        "docId": "dc-call-1201",
        "quote": "Avery: do not name competitors in paid."
@@ -1057,7 +1057,7 @@
         "DC-08"
        ]
       },
-      "mappingNote": "The brief names the ads. Both share the same wrapper tear-open at the top, the same 20s length and motion graphics format. DC-07 names Quest, which is now ruled out, so even if comparison wins it cannot be rerun as made."
+      "mappingNote": "The brief names the ads. Both share the same wrapper tear-open at the top, the same 20s length and motion graphics format. DC-07 names Brand X, which is now ruled out, so even if comparison wins it cannot be rerun as made."
      }
     ],
     "facts": [
@@ -1279,14 +1279,14 @@
         "DC-08"
        ]
       },
-      "mappingNote": "The brief names DC-07 and DC-08. Both open on the same wrapper tear-open, use voiceover and run 20s. DC-07 names Quest, which is now ruled out, so even a win cannot be repeated in that form."
+      "mappingNote": "The brief names DC-07 and DC-08. Both open on the same wrapper tear-open, use voiceover and run 20s. DC-07 names Brand X, which is now ruled out, so even a win cannot be repeated in that form."
      }
     ],
     "facts": [
      {
       "id": "f1",
       "kind": "constraint",
-      "summary": "Paid ads cannot name competitors. Saying \"the leading protein bar\" or showing a blurred wrapper is acceptable. DC-07 may finish the round, but nothing new can use the Quest name.",
+      "summary": "Paid ads cannot name competitors. Saying \"the leading protein bar\" or showing a blurred wrapper is acceptable. DC-07 may finish the round, but nothing new can use the Brand X name.",
       "source": {
        "docId": "dc-call-1201",
        "quote": "Avery: do not name competitors in paid."

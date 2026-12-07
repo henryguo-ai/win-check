@@ -172,7 +172,7 @@ const dailyCrunch: Client = {
     ad("DC-04", "Sam, gym bag", { open: "what's in my gym bag", creator: "Sam", angle: "protein on the go", length: "30s", format: "creator selfie" }, DC_FLIGHT, 1420, 93000, 0.33, 46),
     ad("DC-05", "Jo, desk slump", { open: "3pm desk slump", creator: "Jo", angle: "protein on the go", length: "15s", format: "creator selfie" }, DC_FLIGHT, 1380, 95000, 0.34, 46),
     ad("DC-06", "Sam, desk slump", { open: "3pm desk slump", creator: "Sam", angle: "protein on the go", length: "30s", format: "creator selfie" }, DC_FLIGHT, 1400, 92000, 0.29, 32),
-    ad("DC-07", "Side-by-side with Quest", { open: "wrapper tear-open", creator: "none (voiceover)", angle: "comparison with a named competitor", length: "20s", format: "motion graphics" }, DC_FLIGHT, 1600, 104000, 0.36, 76),
+    ad("DC-07", "Side-by-side with Brand X", { open: "wrapper tear-open", creator: "none (voiceover)", angle: "comparison with a named competitor", length: "20s", format: "motion graphics" }, DC_FLIGHT, 1600, 104000, 0.36, 76),
     ad("DC-08", "Read the label with me", { open: "wrapper tear-open", creator: "none (voiceover)", angle: "ingredient transparency", length: "20s", format: "motion graphics" }, DC_FLIGHT, 1500, 101000, 0.32, 48),
     ad("DC-09", "Farmers market (from Round 2)", { open: "founder at the stall", creator: "Jules (founder)", angle: "small-batch story", length: "30s", format: "documentary" }, DC_FLIGHT, 900, 61000, 0.27, 27, true),
   ],
@@ -201,7 +201,7 @@ C. The open. "What's in my gym bag" against "3pm desk slump". Our bet is gym bag
    Gym bag: DC-03 (Jo), DC-04 (Sam) · Desk slump: DC-05 (Jo), DC-06 (Sam)
 
 D. Angle, motion graphics only, no creator. Head-to-head comparison against ingredient transparency. We expect comparison to win. People already know the other bar.
-   DC-07 side-by-side with Quest, by name · DC-08 "read the label with me"
+   DC-07 side-by-side with Brand X, by name · DC-08 "read the label with me"
    Same wrapper tear-open at the top of both.
 
 Keep running: DC-09, the farmers market spot.`,
@@ -227,7 +227,7 @@ Jules (founder), Ren (their ops), Marcus, me
       text: `Daily Crunch check-in, Tue Dec 1
 Jules, their outside counsel (Avery) for ten minutes, Marcus, me
 
-- Avery: do not name competitors in paid. They got a letter from a competitor's parent company last year over a comparison post and do not want another. "The leading protein bar" or a blurred wrapper is acceptable. Naming Quest is not. Jules had not realised DC-07 names them. It can finish the round, nothing new with the name.
+- Avery: do not name competitors in paid. They got a letter from a competitor's parent company last year over a comparison post and do not want another. "The leading protein bar" or a blurred wrapper is acceptable. Naming Brand X is not. Jules had not realised DC-07 names them. It can finish the round, nothing new with the name.
 - Ren (by message, read out by Jules): variety pack sold out Sat Nov 28, back in stock Mon Nov 30 evening. Waitlist page was up Nov 28 to Nov 30. Ads kept running.
 - Jules wants a plan for January by Friday. Budget is the same, ten ads.
 - She still wants an answer on Jo vs Sam.`,

@@ -455,7 +455,7 @@
     {
      "id": "f1",
      "kind": "constraint",
-     "summary": "Paid ads cannot name competitors such as Quest. 'The leading protein bar' or a blurred wrapper is acceptable instead. DC-07 may finish the round, but no new ads can use the name.",
+     "summary": "Paid ads cannot name competitors such as Brand X. 'The leading protein bar' or a blurred wrapper is acceptable instead. DC-07 may finish the round, but no new ads can use the name.",
      "source": {
       "docId": "dc-call-1201",
       "quote": "Avery: do not name competitors in paid."
@@ -600,7 +600,7 @@
       "f4"
      ],
      "action": "rework",
-     "title": "Rebuild the competitor comparison without naming Quest",
+     "title": "Rebuild the competitor comparison without naming Brand X",
      "whatToMake": "2 new head-to-head comparison ads based on DC-07. One says 'the leading protein bar' in place of the name. The other shows a blurred competitor wrapper. Keep the side-by-side structure, the claims and the pacing. DC-07 may finish its run, but no new ad uses a competitor name. No mention of Target.",
      "why": "Proven but blocked: DC-07 won at $21 per purchase on 76 purchases, against $31 on 48 for the ingredient transparency ad DC-08. Avery's rule ('do not name competitors in paid') stops us reusing it as is. The client has already said 'the leading protein bar' or a blurred wrapper is acceptable.",
      "slots": 2

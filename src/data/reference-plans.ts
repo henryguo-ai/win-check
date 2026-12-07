@@ -1,8 +1,8 @@
 import type { Plan } from "@/lib/types";
 
-// Hand-written example plans, one per sample client. A person wrote these to
-// show what a good plan looks like and to fill the screen when no model run is
-// available. The app labels them as examples wherever they appear.
+// Example plans, one per sample client, written for this repo rather than drafted
+// by the Win Check agent. They show what a good plan looks like and fill the
+// screen when no model run is available. The app labels them as examples wherever they appear.
 
 export const REFERENCE_PLANS: Record<string, Plan> = {
   northpeak: {

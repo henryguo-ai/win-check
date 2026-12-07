@@ -3,9 +3,9 @@ import readings from "./saved-readings.json";
 import runs from "./saved-runs.json";
 
 // Real model runs, copied from the deployed app after they finished, so the
-// pages open on a finished reading instead of a spinner. Nothing in the two
-// JSON files was edited by hand. A client with no saved run falls back to the
-// hand-written answer key, and the page says so.
+// pages open on a finished reading instead of a spinner. The one edit since:
+// a real competitor's name was replaced with "Brand X". A client with no saved
+// run falls back to the answer key in reference.ts, and the page says so.
 
 export type SavedRun = { extraction: Extraction; plan: Plan; meta: RunMeta };
 
