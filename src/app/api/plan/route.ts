@@ -9,7 +9,7 @@ import { buildEvidence } from "@/lib/evidence";
 import { PLAN_SYSTEM, planUser } from "@/lib/prompts";
 import { ExtractionSchema, OverrideSchema, PlanSchema } from "@/lib/schemas";
 import { cleanText, REASON_MAX } from "@/lib/note";
-import { allow } from "@/lib/server/limit";
+import { refuse } from "@/lib/server/limit";
 import { askModel, MODEL, ModelError } from "@/lib/server/model";
 import { errorResponse, NoteSchema, readBody, readingInBounds, resolveClient } from "@/lib/server/request";
 
@@ -24,7 +24,8 @@ const Body = z.object({
 
 export async function POST(request: Request) {
   try {
-    if (!allow(request)) throw new ModelError("Too many runs from here in a short time. Try again in a few minutes.", 429);
+    const refused = refuse(request);
+    if (refused) throw new ModelError(refused, 429);
     const body = Body.parse(await readBody(request, 64_000));
     if (!readingInBounds(body.extraction)) throw new ModelError("The reading sent back is larger than a real one.", 413);
     const client = resolveClient(body.clientId, body.note);

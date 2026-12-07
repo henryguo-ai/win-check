@@ -5,7 +5,7 @@ import * as z from "zod";
 import { checkExtraction } from "@/lib/checks";
 import { EXTRACT_SYSTEM, extractUser } from "@/lib/prompts";
 import { ExtractionSchema } from "@/lib/schemas";
-import { allow } from "@/lib/server/limit";
+import { refuse } from "@/lib/server/limit";
 import { askModel, MODEL, ModelError } from "@/lib/server/model";
 import { errorResponse, NoteSchema, readBody, resolveClient } from "@/lib/server/request";
 
@@ -15,7 +15,8 @@ const Body = z.object({ clientId: z.string(), note: NoteSchema });
 
 export async function POST(request: Request) {
   try {
-    if (!allow(request)) throw new ModelError("Too many runs from here in a short time. Try again in a few minutes.", 429);
+    const refused = refuse(request);
+    if (refused) throw new ModelError(refused, 429);
     const body = Body.parse(await readBody(request, 8_000));
     const client = resolveClient(body.clientId, body.note);
 
