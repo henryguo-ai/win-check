@@ -28,7 +28,7 @@ One step of the workflow, done properly: reading the last round before planning 
 
 1. **The model reads** the briefs and call notes. It pulls out the bets the round made, which ads were on each side, and what the client said since: rules, outside events, asks, beliefs. Every item carries a word-for-word quote. The model is not shown any performance numbers at this step, so it cannot match ads to tests by which ones did well.
 2. **Code counts.** For each bet it compares the two sides with an exact test, gives a likely range for cost per purchase, and flags what makes a result unsafe to read: too few purchases, a second variable that changed, different flight dates, uneven exposure to a promotion, a client rule on the winner. A win also needs at least 54 purchases at an even split, has to clear one 1-in-10 bar set across the whole round, and fails "A fair test" if the spend split is worse than 2 to 1. A client rule the reading did not tie to an ad shows as a question mark, not a tick. From that it works out which actions the evidence allows.
-3. **The model drafts** a plan from that evidence sheet. Code then checks the draft: every action has to be one the evidence allows, every number has to appear in the results or the documents, and the plan has to fit the next round's ad slots, reruns included. An action the evidence doesn't allow is changed and marked. A number it can't trace or a plan over the slot count is marked for the strategist, not rewritten. A rerun whose proof would take 6 or more rounds of the account's own money to pay back is marked "only if the client pays".
+3. **The model drafts** a plan from that evidence sheet. Code then checks the draft: every action has to be one the evidence allows, every number has to appear in the results or the documents, and the plan has to fit the next round's ad slots, reruns included. An action the evidence doesn't allow is changed and marked. A number it can't trace or a plan over the slot count is marked for the strategist, not rewritten. A rerun whose proof would take 6 or more rounds of the account's own money to pay back is marked "only if the client pays". The agent sees the same rule on its evidence sheet, so a live draft says it in the title and asks the client to fund the rerun.
 4. **The strategist decides.** They can open any quote in its document, make their own call on any test with a reason, and copy the plan out.
 
 Every test gets one of four verdicts: proven, proven but blocked (a client rule covers the winner), not proven yet, or no difference. "Not proven yet" is a first-class answer. For a new client with two weeks of data, the right output is that nothing is proven and what it would take to know.
@@ -38,7 +38,7 @@ Every test gets one of four verdicts: proven, proven but blocked (a client rule 
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # 36 tests on the code, the checks, the money lines and the guardrails
+npm test           # 37 tests on the code, the checks, the money lines and the guardrails
 ```
 
 Without an API key the app opens on the saved agent run for each sample client (real runs from Dec 5, unedited) and hides the run buttons. The counting, flags and checks run either way.
@@ -102,9 +102,9 @@ The in-memory limits reset when an instance restarts. The hard cap on cost is th
 ## Known gaps
 
 - The saved Northpeak reading logs NP-11's late launch, an internal delay, as an outside event, so one row's evidence shows a second "outside the ads" card. The verdict doesn't change, and no check looks at whether an event is really outside the ads.
-- Payback is marked, not enforced. When proving a thin result takes 6 or more rounds of the account's own money to pay back, code marks the rerun "only if the client pays" on the line, in the slot count and in the copied plan (Hush: 4 of 8 slots, about $3,200 to read one test against $1,260 spent last round). It does not move those slots to new ideas when the client says no. That stays the strategist's call, and the agent's draft does not yet see the rule.
+- Payback is marked, not enforced. When proving a thin result takes 6 or more rounds of the account's own money to pay back, the rerun is marked "only if the client pays" on the line, in the slot count and in the copied plan (Hush: 4 of 8 slots, about $3,200 to read one test against $1,260 spent last round). Live drafts since Dec 6 say so in the title and ask the client to fund it; both live Hush runs did. Nothing moves those slots to new ideas when the client says no. That stays the strategist's call. The three saved plans were drafted on Dec 5, before the agent saw the rule, so on them only code marks it.
 - Three sample clients. Enough to show the method, not to quote a pass rate.
-- Data is hard-coded. There is no upload and no connection to an ads platform.
+- Data is hard-coded. There is no upload and no connection to an ads platform. At TubeScience the inputs would be Dapper's results and Flawless's ruleset rather than files.
 - The plan's wording is checked for numbers and actions. Whether a strategist would sign it is judged by reading it.
 - Slack threads and full meeting-recorder transcripts have not been tried. The sample call notes are short and tidy.
 - Hook rate is shown on tests of the opening seconds. Verdicts rest on purchases only.
