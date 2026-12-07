@@ -6,6 +6,7 @@ import { CLIENTS } from "../src/data/clients";
 import { SAVED } from "../src/data/saved";
 import { analyze } from "../src/lib/analysis";
 import { enforcePlan } from "../src/lib/checks";
+import { buildEvidence } from "../src/lib/evidence";
 import { dashboardDiff, fundingOrder } from "../src/lib/money";
 import { dashboardCostSentence } from "../src/lib/words";
 
@@ -63,4 +64,16 @@ test("reruns that don't pay back on the account's money wait on the client", () 
     assert.ok(f.clientPays <= f.rerun, id);
     for (const c of f.costs) if (c.clientPays) assert.equal(c.item.action, "retest", id);
   }
+});
+
+test("the agent's sheet marks the same reruns the page does", () => {
+  const marked = (id: string) => {
+    const client = CLIENTS.find((c) => c.id === id)!;
+    const run = SAVED[id];
+    const { results, otherAds } = analyze(client, run.extraction);
+    return buildEvidence(client, run.extraction, results, otherAds).tests.filter((t) => t.retestOnlyIfClientPays).length;
+  };
+  assert.equal(marked("northpeak"), 0);
+  assert.equal(marked("daily-crunch"), 0);
+  assert.equal(marked("hush"), 3);
 });

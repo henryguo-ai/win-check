@@ -2,6 +2,7 @@
 // way the interface shows them, so the model and the strategist quote the same
 // figures and the number check has something exact to match against.
 
+import { CLIENT_PAYS_ROUNDS, paybackRounds } from "./money";
 import { ACTION_MEANING, chanceSentence, flagSentence, reading, sizingSentence, TARGET_WORDS } from "./words";
 import type { ArmStats, Client, Extraction, HypothesisResult, PlanAction } from "./types";
 
@@ -51,6 +52,9 @@ export function buildEvidence(
         ? { call: r.override.call.replaceAll("_", " "), reason: r.override.reason }
         : null,
       allowedActions: r.allowedActions,
+      // Same rule the page marks with "only if the client pays". Said in words,
+      // with no new number, so the draft has nothing to round.
+      retestOnlyIfClientPays: (paybackRounds(r) ?? 0) >= CLIENT_PAYS_ROUNDS,
     };
   });
 

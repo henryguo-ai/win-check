@@ -110,6 +110,7 @@ What the actions mean:
 
 - scale: make more of the winner.
 - retest: run it again so that it can be read. Say what has to be different this time. When the sample was thin, the sheet says how many purchases it takes, so ask for the budget to reach it. When the two sides ran on different dates or a promotion hit one side, launch both on the same day outside the promotion. When two things changed at once, change one.
+  When a test is marked retestOnlyIfClientPays, proving it would take 6 or more rounds of the account's own money to pay back. If you retest it anyway, say in why that it runs only if the client pays, ask the client in openQuestions whether they will fund it, and say in whatToMake what the slots go to if they say no.
 - rework: keep the idea that won and change the part a client rule blocks. Use alternatives the client already said are acceptable when the notes give them.
 - stop: stop spending test budget on this question. Say what the team does instead, for example pick whichever version is cheaper to make.
 - new_bet: something the client asked for that no test covers. Set hypothesisId to null and put the fact's id in factIds.
